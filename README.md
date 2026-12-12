@@ -1,6 +1,6 @@
 # COS Local
 
-A dashboard for your Capital One Shopping accounts that runs on your own
+A dashboard for your C1S accounts that runs on your own
 computer. It shows the best offer per store across your accounts, which gift
 cards are in stock, upcoming payouts and gift card balances. Your account data
 stays on your computer.
