@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         COS Apps
 // @namespace    https://github.com/hdan00/cos-local-download
-// @version      1.0.5
-// @description  The four COS apps in one script: Offer Sorter 1.20.2, Rewards Tracker 1.15.1, Redemption List 0.13.2, Gift Card Wallet 1.8.3.
+// @version      1.0.11
+// @description  The four COS apps in one script: Offer Sorter 1.20.3, Rewards Tracker 1.15.2, Redemption List 0.13.3, Gift Card Wallet 1.8.4.
 // @author       hdan00
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=capitaloneshopping.com
 // @match        https://capitaloneshopping.com/*
@@ -18,7 +18,7 @@
 // Built by tools/build-apps.mjs of COS Local from the four apps. A change here is lost with the next build.
 (function () {
   'use strict';
-  const VERSION = '1.0.5';
+  const VERSION = '1.0.11';
 
   // The setup page of COS Local, known by its tag: only say that this script runs.
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
@@ -43,7 +43,7 @@
 
   start("sorter", "Offer Sorter", "__cossorter", true, () => {
 (function (GM_info, COS_APPS_BUNDLE) {
-/* >>> cos-sorter.user.js 1.20.2 */
+/* >>> cos-sorter.user.js 1.20.3 */
 (function() {
   'use strict';
   if (window.__cosApps && typeof COS_APPS_BUNDLE === 'undefined') return; // COS Apps already runs this app
@@ -1582,7 +1582,7 @@
 
 .cos-search-wrap {
   position: relative;
-  flex: 0 0 calc(50% - 5px);
+  flex: 0 1 calc(50% - 5px);
   min-width: 0;
   display: flex;
 }
@@ -1628,7 +1628,7 @@
 #cos-sorter-panel.cos-light .cos-search-clear:hover { background: rgba(0, 0, 0, 0.06); color: #1a1714; }
 
 .cos-persist-group {
-  flex: 0 1 auto;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -3164,20 +3164,20 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   let visitTracked = false;
   // Running version. Tampermonkey exposes GM_info even with @grant none; the
   // literal is the fallback for managers that don't. KEEP IN SYNC with @version.
-  const SORTER_VERSION = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || '1.20.2';
+  const SORTER_VERSION = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || '1.20.3';
   // [key, label, what it hides]. key doubles as the panel class suffix (cos-hide-<key>).
   const UI_PREF_FIELDS = [
     ['rank',        'Rank numbers',            'The numbered badge at the left of each row.'],
     ['desc',        'Offer text',              'The one-line offer description under the store name.'],
-    ['pills',       'Type pills',              'Exclusive / Bonus / Deal / Expiring tags next to the store name.'],
-    ['changes',     'Change tags',             'NEW and rate-went-up / down markers since your last load.'],
+    ['pills',       'Kind of offer',           'Exclusive, Bonus, Deal or Expiring next to the store name.'],
+    ['changes',     'Change tags',             'NEW, UP and DOWN next to a store: what changed since you loaded the offers before.'],
     ['prices',      'Price drops',             'Old → new price lines on price-drop offers.'],
     ['expiry',      'Expiry lines',            '"Expires in 3 days" lines. Rows that expire soon keep their tint.'],
-    ['attribution', 'Attribution window',      '"30-day window" lines: how long after a click a purchase still counts.'],
-    ['rules',       'Rule tags',               'Use-limit tags such as "1 per customer" or "New customers only".'],
-    ['bells',       'Alert bells',             'The per-row bell for rate alerts. The Alerts button still works.'],
+    ['attribution', 'Days to buy',            '"30 days to buy" lines: how long after a click a purchase still counts.'],
+    ['rules',       'Rule tags',               'Limits such as "1 per customer" or "New customers only".'],
+    ['bells',       'Alert bells',             'The bell in each row that sets an alert. The Alerts button still works.'],
     ['history',     'Rate history',            'The expand arrow and the chart of past rates for a store.'],
-    ['banners',     'Alert & trending strips', 'The "alerts met" and "favorites trending" strips above the list.'],
+    ['banners',     'News above the list',     'The lines about alerts that are reached and favorites that went up.'],
   ];
 
   // =============================================
@@ -3438,10 +3438,10 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   function getOfferChange(merchantName, currentValue, currentType) {
     const prev = previousHistory[merchantName];
     if (!prev) return null;
-    if (prev.cashbackType !== currentType) return { tag: 'TYPE CHG', color: '#a78bfa', title: `Was ${prev.cashbackRaw} (${prev.cashbackType}) on ${new Date(prev.date).toLocaleDateString()}` };
+    if (prev.cashbackType !== currentType) return { tag: 'CHANGED', color: '#a78bfa', title: `Was ${prev.cashbackRaw} on ${new Date(prev.date).toLocaleDateString()}` };
     if (currentValue > prev.cashbackValue) return { tag: '\u25B2 UP', color: '#34d399', title: `Was ${prev.cashbackRaw} on ${new Date(prev.date).toLocaleDateString()}` };
     if (currentValue < prev.cashbackValue) return { tag: '\u25BC DOWN', color: '#f87171', title: `Was ${prev.cashbackRaw} on ${new Date(prev.date).toLocaleDateString()}` };
-    return { tag: '\u2014', color: '#847e72', title: `${prev.cashbackRaw} since ${new Date(prev.date).toLocaleDateString()}` };
+    return { tag: '\u2014', color: '#847e72', title: `No change: ${prev.cashbackRaw} since ${new Date(prev.date).toLocaleDateString()}` };
   }
 
   // =============================================
@@ -3606,11 +3606,13 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   // UI: TOGGLE BUTTON (with resilience against removal)
   // =============================================
 
+  const AUTO_VISIT_TIP = 'Opens the website of every store in the list for a few seconds and closes it again, one after another. Capital One Shopping can send you better offers for stores you visited. It asks first, and it buys nothing';
   function createToggleButton() {
     if (document.getElementById('cos-sorter-toggle')) return; // already exists
     const btn = document.createElement('div');
     btn.id = 'cos-sorter-toggle';
     btn.setAttribute('data-cos-sorter', '1');
+    btn.title = 'Offer Sorter: every offer of Capital One Shopping in one list, best first';
     btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h12M3 18h6"/></svg><span id="cos-sorter-badge" style="display:none">0</span>`;
     btn.addEventListener('click', togglePanel);
     document.body.appendChild(btn);
@@ -3695,7 +3697,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
           <span>Offer Sorter</span>
         </div>
         <div class="cos-header-right">
-          <button id="cos-goto-home-btn" title="Go to capitaloneshopping.com home page"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12L12 3l9 9"/><path d="M5 10v10h14V10"/></svg></button>
+          <button id="cos-goto-home-btn" title="Go to the start page of Capital One Shopping"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12L12 3l9 9"/><path d="M5 10v10h14V10"/></svg></button>
           <button id="cos-cols-btn" title="Switch to single column">
             <svg id="cos-cols-icon-two" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></svg>
             <svg id="cos-cols-icon-one" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><rect x="6" y="4" width="12" height="16" rx="1"/></svg>
@@ -3704,21 +3706,21 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
             <svg id="cos-merge-icon-split" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1"/><rect x="3" y="13" width="18" height="7" rx="1"/></svg>
             <svg id="cos-merge-icon-merged" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
           </button>
-          <button id="cos-swap-btn" title="Put $ Back on top"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 11 12 6 7 11"/><polyline points="7 13 12 18 17 13"/></svg></button>
-          <button id="cos-settings-btn" title="Settings — hide list extras, account check, visit links"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-          <button id="cos-data-btn" title="Export / Import data"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
-          <button id="cos-theme-btn" title="Toggle light/dark theme">
+          <button id="cos-swap-btn" title="Show the $ offers above the % offers"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 11 12 6 7 11"/><polyline points="7 13 12 18 17 13"/></svg></button>
+          <button id="cos-settings-btn" title="Settings: what the list shows, the account check, and how stores open"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+          <button id="cos-data-btn" title="Save your favorites, alerts and rate history as a file, or bring them back from one"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+          <button id="cos-theme-btn" title="Light or dark">
             <svg id="cos-theme-icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
             <svg id="cos-theme-icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
-          <button id="cos-minimize-btn" title="Minimize"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+          <button id="cos-minimize-btn" title="Make this panel small, or big again"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
           <button id="cos-close-btn" title="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
         </div>
       </div>
       <div id="cos-sorter-body">
         <div id="cos-status-bar">
           <span class="cos-status-left"><span id="cos-item-count">Press Load All to start</span><span id="cos-acct-flag" style="display:none"></span></span>
-          <button id="cos-autoscroll-btn" title="Auto-scroll to load all offers"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg> Load All</button>
+          <button id="cos-autoscroll-btn" title="${LOAD_TIP}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg> Load All</button>
         </div>
         <div id="cos-load-progress" style="display:none">
           <div class="cos-lp-row"><span id="cos-lp-text">Loading offers…</span><span id="cos-lp-count"></span></div>
@@ -3730,8 +3732,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
             <select id="cos-sort-select">
               <option value="value-desc">Best first</option>
               <option value="value-asc">Worst first</option>
-              <option value="merchant-asc">Merchant A-Z</option>
-              <option value="merchant-desc">Merchant Z-A</option>
+              <option value="merchant-asc">Store A-Z</option>
+              <option value="merchant-desc">Store Z-A</option>
             </select>
           </div>
           <div class="cos-control-group"><label>Filter</label>
@@ -3743,29 +3745,29 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
               <option value="25plus">25%+ Back</option>
               <option value="50plus">50%+ Back</option>
               <option value="75plus">75%+ Back</option>
-              <option value="bonus">Bonus / Spend &amp; Get</option>
+              <option value="bonus">Bonus (spend an amount, get $)</option>
             </select>
           </div>
           <div class="cos-control-group cos-search-group">
             <div class="cos-search-wrap">
-              <input type="text" id="cos-search-input" placeholder="Search merchants..." />
+              <input type="text" id="cos-search-input" placeholder="Search stores..." />
               <button type="button" class="cos-search-clear" id="cos-search-clear" aria-label="Clear search" tabindex="-1">×</button>
             </div>
-            <div class="cos-persist-group" title="Persist sort and filter between sessions">
+            <div class="cos-persist-group" title="On: the sort and the filter stay as you set them, also next time">
               <span class="cos-persist-text">Remember</span>
               <div id="cos-persist-toggle" class="cos-toggle"><div class="cos-toggle-knob"></div></div>
             </div>
-            <div class="cos-persist-group" title="Pin favorited merchants to the top of each column">
+            <div class="cos-persist-group" title="On: the stores you starred come first in each list">
               <span class="cos-persist-text">Favs on top</span>
               <div id="cos-favs-top-toggle" class="cos-toggle"><div class="cos-toggle-knob"></div></div>
             </div>
           </div>
         </div>
         <div id="cos-action-bar">
-          <button id="cos-launch-favs-btn" title="Open favorited merchant sites in new tabs"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Favorites <span id="cos-fav-count">(0)</span></button>
-          <button id="cos-edit-favs-btn" title="Edit favorites list">\u270E</button>
-          <button id="cos-auto-visit-btn" title="Auto-visit all merchants with active offers"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Auto-Visit</button>
-          <button id="cos-alerts-btn" title="Set rate alerts for brands"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Alerts <span id="cos-alert-count">(0)</span></button>
+          <button id="cos-launch-favs-btn" title="Opens the website of each starred store for a few seconds and closes it again, one after another. It asks first, and it buys nothing"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Visit favorites <span id="cos-fav-count">(0)</span></button>
+          <button id="cos-edit-favs-btn" title="Edit your favorites: add or remove a store, or give it its website">\u270E</button>
+          <button id="cos-auto-visit-btn" title="${AUTO_VISIT_TIP}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Auto-Visit</button>
+          <button id="cos-alerts-btn" title="Tells you here when a store reaches the rate you want"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Alerts <span id="cos-alert-count">(0)</span></button>
         </div>
         <div id="cos-alerts-banner" style="display:none"></div>
         <div id="cos-trending-banner" style="display:none"></div>
@@ -4009,8 +4011,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     menu.id = 'cos-data-menu';
     menu.className = currentTheme === 'light' ? 'cos-data-menu cos-data-menu-light' : 'cos-data-menu';
     menu.innerHTML = `
-      <button id="cos-export-btn">\u2913 Export Data</button>
-      <button id="cos-import-btn">\u2912 Import Data</button>
+      <button id="cos-export-btn">\u2913 Save as a file</button>
+      <button id="cos-import-btn">\u2912 Bring back a file</button>
     `;
     menu.style.top = (rect.bottom - panelRect.top + 4) + 'px';
     menu.style.right = (panelRect.right - rect.right) + 'px';
@@ -4226,15 +4228,15 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const when = data._exported ? new Date(data._exported).toLocaleString() : 'unknown date';
     const row = (label, main, extra) => `<div class="cos-import-row"><span>${label}</span><span class="cos-import-num">${main}${extra ? ` <span class="cos-import-dim">\u00b7 ${extra}</span>` : ''}</span></div>`;
     modal.innerHTML = `
-      <div class="cos-import-head">Import backup <span class="cos-import-when">${escapeHtml(when)}</span></div>
+      <div class="cos-import-head">Bring back a saved file <span class="cos-import-when">${escapeHtml(when)}</span></div>
       <div class="cos-import-rows">
         ${row('Favorites', `+${diff.favNew} new`, diff.favExisting ? `${diff.favExisting} already have` : '')}
         ${row('Alerts', `+${diff.alertNew} new`, diff.alertExisting ? `${diff.alertExisting} already set` : '')}
-        ${row('Saved domains', `+${diff.domNew} new`, diff.domExisting ? `${diff.domExisting} already set` : '')}
+        ${row('Store websites', `+${diff.domNew} new`, diff.domExisting ? `${diff.domExisting} already set` : '')}
         ${row('Rate history', `+${diff.histPts} points`, diff.histNewMerch ? `${diff.histNewMerch} new brands` : '')}
-        ${row('Offer baselines', `+${diff.offNew} new`, '')}
+        ${row('Offers seen before', `+${diff.offNew} new`, '')}
       </div>
-      <div class="cos-import-note"><b>Merge</b> keeps your current data and adds what's missing (history timelines combined; settings untouched). <b>Replace all</b> overwrites everything, including settings.</div>
+      <div class="cos-import-note"><b>Merge</b> keeps what you have and adds what is missing. The rate history keeps the newest ${HISTORY_SERIES_CAP} changes of each store, for % rates and $ rates apart. Your settings stay. <b>Replace all</b> puts each list in the file in place of yours, also the settings. A list that is not in the file stays as it is.</div>
       <div class="cos-import-btns">
         <button id="cos-import-merge" class="cos-import-primary">Merge</button>
         <button id="cos-import-replace">Replace all</button>
@@ -4314,7 +4316,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (!panel) return;
     panel.classList.toggle('cos-dollar-first', dollarFirst);
     const btn = document.getElementById('cos-swap-btn');
-    if (btn) btn.title = dollarFirst ? 'Put % Back on top' : 'Put $ Back on top';
+    if (btn) btn.title = dollarFirst ? 'Show the % offers above the $ offers' : 'Show the $ offers above the % offers';
   }
 
   function toggleMergeView() {
@@ -4354,12 +4356,12 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   // Same rules as the Multi-Account Collector's offerRules().
   const RULE_TAGS = {
     'new-customer': ['New customers only', 'The offer terms say the cash back is only for new customers of this store. The store decides who counts as new.'],
-    'new-customer-listed': ['New-customer offer', 'C1S lists this under "New Customer Offers", but the terms do not say new customers only. The store may or may not check.'],
+    'new-customer-listed': ['New-customer offer', 'Capital One Shopping lists this under "New Customer Offers", but the terms do not say new customers only. The store may or may not check.'],
     'one-per-customer': ['1 per customer', 'The offer terms limit this to one use per customer (or per user or household).'],
     'one-order-per-day': ['1 order a day', 'The offer terms say only one order per day earns this cash back.'],
     'single-purchase': ['One purchase', 'The offer terms say the spend must happen in a single purchase.'],
-    'one-bonus-total': ['1 bonus total', 'A C1S rule (from the bonus label, not the offer terms): only ONE Home Page Reactivation Bonus per account, across ALL brands. Pick the best one.'],
-    'one-per-bonus-type': ['1 per bonus type', 'A C1S rule (from the bonus label, not the offer terms): each account gets one of each Activation Bonus type.'],
+    'one-bonus-total': ['1 per account', 'Each account can get only one Home Page Reactivation Bonus, across all stores. Pick the best one. This comes from the name of the bonus, not from the offer terms.'],
+    'one-per-bonus-type': ['1 of each kind', 'Each account can get one Activation Bonus of each kind. This comes from the name of the bonus, not from the offer terms.'],
   };
   function offerRules(it) {
     // Terms text, with all whitespace (line breaks, non-breaking spaces) folded
@@ -4446,8 +4448,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     el.style.display = '';
     if (!f || typeof f.at !== 'number') {
       el.className = 'cos-acct-unknown';
-      el.textContent = 'Review status unknown';
-      el.title = 'Not checked yet. The Sorter reads it from C1S\'s redeem page data once per page load, and only when the saved answer is over 6 hours old.';
+      el.textContent = 'Account not checked yet';
+      el.title = 'Capital One Shopping can put an account under review. The Sorter looks that up when you open a page, at most every 6 hours. You can switch this off in the settings.';
       return;
     }
     const when = new Date(f.at).toLocaleString();
@@ -4456,9 +4458,9 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     // "Not under review" is all the flag says. It does not mean the account
     // has no other limits or holds.
     el.textContent = (f.underReview ? 'Account under review' : f.bankLinkingRequired ? 'Bank link needed' : 'Not under review') + (old ? ' (old check)' : '');
-    el.title = 'From C1S\'s redeem page, checked ' + when + '. Under review: ' + (f.underReview ? 'yes' : 'no')
+    el.title = 'Capital One Shopping says this about your account, checked ' + when + '. Under review: ' + (f.underReview ? 'yes' : 'no')
       + '. Bank link required to redeem: ' + (f.bankLinkingRequired ? 'yes' : 'no') + '.'
-      + (f.underReview ? ' C1S may hold or check rewards on this account until the review ends.' : '');
+      + (f.underReview ? ' It may hold your rewards until the review ends.' : '');
   }
   async function checkAccountFlags(force) {
     if (!isAcctCheckOn()) { hideAccountFlags(); return; }
@@ -4625,7 +4627,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       if (fresh.length === 1) {
         showToast(`Alert: ${fresh[0].merchant} hit ${fresh[0].item.cashbackRaw} (target ${formatThreshold(fresh[0].rule)})`);
       } else if (fresh.length > 1) {
-        showToast(`${fresh.length} alerts met: ${fresh.map(m => m.merchant).join(', ')}`);
+        showToast(`${fresh.length} alerts reached: ${fresh.map(m => m.merchant).join(', ')}`);
       }
     }
     updateAlertsBanner(met);
@@ -4646,12 +4648,12 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (met.length === 0) { banner.style.display = 'none'; banner.innerHTML = ''; return; }
     const chips = met.map(m => {
       const label = `${escapeHtml(m.merchant)} ${escapeHtml(m.item.cashbackRaw)}`;
-      const title = escapeHtml(`Target ${formatThreshold(m.rule)} · now ${m.item.cashbackRaw}`);
+      const title = escapeHtml(`You asked for ${formatThreshold(m.rule)} or more · now ${m.item.cashbackRaw}`);
       return m.item.href
         ? `<a class="cos-alert-chip" href="${escapeHtml(fixHref(m.item.href))}" target="_blank" title="${title}">${label}</a>`
         : `<span class="cos-alert-chip" title="${title}">${label}</span>`;
     }).join('');
-    banner.innerHTML = `<div class="cos-alerts-banner-head">${BELL_SVG} ${met.length} alert${met.length === 1 ? '' : 's'} met</div><div class="cos-alerts-chips">${chips}</div>`;
+    banner.innerHTML = `<div class="cos-alerts-banner-head">${BELL_SVG} ${met.length} alert${met.length === 1 ? '' : 's'} reached</div><div class="cos-alerts-chips">${chips}</div>`;
     banner.style.display = 'block';
   }
 
@@ -4659,21 +4661,21 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   function alertBtnHtml(merchant, type) {
     const t = type === 'dollar' ? 'dollar' : 'percentage';
     const has = !!alerts[merchant];
-    const title = has ? `Alert: ≥ ${formatThreshold(alerts[merchant])} — click to edit` : 'Set a rate alert for this brand';
+    const title = has ? `You get a notice at ${formatThreshold(alerts[merchant])} or more. Click to change it` : 'Tell me when this store reaches a rate I choose';
     return `<button class="cos-alert-btn ${has ? 'cos-alert-active' : ''}" data-merchant="${escapeHtml(merchant)}" data-type="${t}" title="${escapeHtml(title)}">${BELL_SVG}</button>`;
   }
 
   function promptAlert(merchant, type) {
     const existing = alerts[merchant];
     const unit = type === 'dollar' ? '$' : '%';
-    const cur = prompt(`Notify me when ${merchant} reaches at least (in ${unit}).\nLeave blank to remove the alert:`, existing ? String(existing.threshold) : '');
+    const cur = prompt(`Tell me when ${merchant} reaches this rate or more, in ${unit}.\nLeave it empty to remove the alert:`, existing ? String(existing.threshold) : '');
     if (cur === null) return; // cancelled
     const trimmed = cur.trim();
     if (trimmed === '') {
       if (existing) { delete alerts[merchant]; saveAlerts(); showToast(`Removed alert for ${merchant}`); }
     } else {
       const num = parseFloat(trimmed.replace(/[$,%\s]/g, ''));
-      if (isNaN(num) || num <= 0) { alert('Enter a positive number.'); return; }
+      if (isNaN(num) || num <= 0) { alert('Enter a number above 0.'); return; }
       alerts[merchant] = { type: type === 'dollar' ? 'dollar' : 'percentage', threshold: num };
       saveAlerts();
       showToast(`Alert set: ${merchant} ≥ ${formatThreshold(alerts[merchant])}`);
@@ -4695,9 +4697,9 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     function renderList() {
       const names = Object.keys(alerts).sort((a, b) => a.localeCompare(b));
       editor.innerHTML = `
-        <div class="cos-cat-editor-header"><span>Rate Alerts (${names.length})</span><button id="cos-alerts-editor-close">✕</button></div>
+        <div class="cos-cat-editor-header"><span>Rate alerts (${names.length})</span><button id="cos-alerts-editor-close" title="Close">✕</button></div>
         <div class="cos-cat-editor-body">
-          <div class="cos-alerts-hint">Get notified when a brand's cashback reaches your target. Checked whenever offers load on the home page.</div>
+          <div class="cos-alerts-hint">Choose a store and a rate. When an offer reaches it, a line shows above the list. This is checked each time the offers load.</div>
           <div class="cos-cat-editor-list">${names.map(name => {
             const rule = alerts[name];
             const best = bestOfferFor(name, rule.type);
@@ -4712,7 +4714,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
           </div>
           <div class="cos-fav-add-form">
             <div class="cos-fav-add-row">
-              <input id="cos-alert-add-name" placeholder="Brand name..." />
+              <input id="cos-alert-add-name" placeholder="Store name..." />
               <select id="cos-alert-add-type" class="cos-alert-type-select"><option value="percentage">% back</option><option value="dollar">$ back</option></select>
               <input id="cos-alert-add-threshold" class="cos-alert-thresh-input" type="number" min="0" step="0.1" placeholder="min" />
             </div>
@@ -4732,8 +4734,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
         const name = editor.querySelector('#cos-alert-add-name').value.trim();
         const type = editor.querySelector('#cos-alert-add-type').value === 'dollar' ? 'dollar' : 'percentage';
         const num = parseFloat(editor.querySelector('#cos-alert-add-threshold').value);
-        if (!name) { alert('Enter a brand name.'); return; }
-        if (isNaN(num) || num <= 0) { alert('Enter a positive threshold.'); return; }
+        if (!name) { alert('Enter the name of a store.'); return; }
+        if (isNaN(num) || num <= 0) { alert('Enter a number above 0.'); return; }
         alerts[name] = { type, threshold: num };
         saveAlerts(); updateAlertCount(); renderList();
         evaluateAlerts({ toast: true }); renderItems();
@@ -4764,7 +4766,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
     function render() {
       editor.innerHTML = `
-        <div class="cos-cat-editor-header"><span>Settings</span><button id="cos-settings-close">✕</button></div>
+        <div class="cos-cat-editor-header"><span>Settings</span><button id="cos-settings-close" title="Close">✕</button></div>
         <div class="cos-cat-editor-body">
           <div class="cos-settings-section">
             <div class="cos-settings-title"><span>Show in the list</span><span class="cos-settings-links"><button id="cos-settings-hide-all">Hide all</button><button id="cos-settings-show-all">Show all</button></span></div>
@@ -4774,8 +4776,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
           <div class="cos-settings-section">
             <div class="cos-settings-title"><span>Behavior</span></div>
             <div class="cos-cat-editor-list">
-              ${rowHtml('acct', 'Account review status check', 'Asks C1S\'s redeem-page data whether this account is under review: once per page load, and only when the saved answer is over 6 hours old. The answer shows next to the offer count. On some accounts that request makes C1S send a "Magic Link" sign-in email, so turn this off if those emails pile up (for example many profiles on an always-on PC). The same switch also stops the Rewards Tracker\'s check in this profile.', isAcctCheckOn())}
-              ${rowHtml('tracked', 'Visit through C1S tracking links', 'Favorites and Auto-Visit open each store through its Capital One Shopping offer link (the same one the → arrow uses), so C1S records the click on its side even without the browser extension. Off: open the plain store website, which only counts if the extension is installed. On: every click starts that offer\'s attribution window. A favorite with no offer loaded still opens plainly.', visitTracked)}
+              ${rowHtml('acct', 'Account review status check', 'Asks Capital One Shopping if this account is under review, at most every 6 hours. The answer shows next to the number of offers. On some accounts Capital One Shopping then sends a "Magic Link" sign-in email. Switch this off if you get too many of those. The same switch also stops the Rewards Tracker\'s check in this profile.', isAcctCheckOn())}
+              ${rowHtml('tracked', 'Visit stores through their offer link', 'On: Visit favorites and Auto-Visit open a store through its offer, like the → arrow does. Capital One Shopping then counts the visit also without its browser extension, and the days of that offer start to run. Off: they open the plain website, which counts only with the extension. A store without a loaded offer always opens plainly.', visitTracked)}
             </div>
           </div>
         </div>`;
@@ -4865,14 +4867,14 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       const tag = t.kind === 'new' ? 'NEW' : formatTrendDelta(t.delta, t.item.cashbackType);
       const label = `${escapeHtml(t.merchant)} ${escapeHtml(t.item.cashbackRaw)}`;
       const title = t.kind === 'new'
-        ? escapeHtml(`New since last snapshot · now ${t.item.cashbackRaw}`)
+        ? escapeHtml(`New since you loaded the offers before · now ${t.item.cashbackRaw}`)
         : escapeHtml(`Was ${t.prev.cashbackRaw} on ${new Date(t.prev.date).toLocaleDateString()} · now ${t.item.cashbackRaw}`);
       const inner = `<span class="cos-trend-tag">${escapeHtml(tag)}</span>${label}`;
       return t.item.href
         ? `<a class="cos-trend-chip cos-trend-${t.kind}" href="${escapeHtml(fixHref(t.item.href))}" target="_blank" title="${title}">${inner}</a>`
         : `<span class="cos-trend-chip cos-trend-${t.kind}" title="${title}">${inner}</span>`;
     }).join('');
-    banner.innerHTML = `<div class="cos-trending-banner-head">${TRENDING_UP_SVG} Favorites trending</div><div class="cos-alerts-chips">${chips}</div>`;
+    banner.innerHTML = `<div class="cos-trending-banner-head">${TRENDING_UP_SVG} Favorites that went up or are new</div><div class="cos-alerts-chips">${chips}</div>`;
     banner.style.display = 'block';
   }
 
@@ -4941,9 +4943,19 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     return `<span class="cos-change-tag" style="color:${ch.color}" ${ch.title ? `title="${escapeHtml(ch.title)}"` : ''}>${ch.tag}</span>`;
   }
 
+  const PILL_TIPS = {
+    Upcoming: 'Starts later, so it does not work yet',
+    Event: 'From an event page. It is not in the normal list of offers',
+    Expiring: 'Ends soon',
+    Exclusive: 'Capital One Shopping calls this an exclusive offer',
+    Reactivation: 'Capital One Shopping calls this a reactivation bonus. Each account can get only one',
+    Bonus: 'A bonus. Often you have to spend a certain amount first',
+    Deal: 'A product that costs less than before',
+    Game: 'A reward for playing a mobile game',
+  };
   function pillTagHtml(item) {
     const p = getPillColor(item);
-    return p ? `<span class="cos-item-pill" style="background:${p.bg};color:${p.text}">${p.label}</span>` : '';
+    return p ? `<span class="cos-item-pill" style="background:${p.bg};color:${p.text}" title="${PILL_TIPS[p.label]}">${p.label}</span>` : '';
   }
 
   // Reward column HTML — handles the case where cashback isn't yet known
@@ -4958,11 +4970,11 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (!item.cashbackRaw) {
       // No cashback parseable (typically future/upcoming offers with encrypted reward token).
       // Show a "Soon" indicator rather than a misleading empty cell.
-      const tooltip = item._isHeadline && item._headlineLabel ? item._headlineLabel : 'Cashback rate not yet available';
+      const tooltip = item._isHeadline && item._headlineLabel ? item._headlineLabel : 'Capital One Shopping does not show the rate yet';
       if (isChild) {
         return `<div class="${cls} cos-reward-pending" title="${escapeHtml(tooltip)}"><span class="${valueCls}">Soon</span></div>`;
       }
-      return `<div class="${cls} cos-reward-pending" title="${escapeHtml(tooltip)}"><div class="${valueCls}">Soon</div><div class="cos-reward-label">TBD</div></div>`;
+      return `<div class="${cls} cos-reward-pending" title="${escapeHtml(tooltip)}"><div class="${valueCls}">Soon</div><div class="cos-reward-label">no rate yet</div></div>`;
     }
 
     const cbColor = getCashbackColor(item);
@@ -5020,7 +5032,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     // the HTML body — a crafted string here would be a DOM injection.
     const d = Number(item.attributionWindowDays);
     if (!d || !isFinite(d) || d <= 0) return '';
-    return `<div class="cos-item-attribution" title="Purchases within ${d} days of clicking through still earn this reward">${d}-day window</div>`;
+    return `<div class="cos-item-attribution" title="After you click the offer, a purchase within ${d} day${d === 1 ? '' : 's'} still earns this reward">${d} day${d === 1 ? '' : 's'} to buy</div>`;
   }
 
   // =============================================
@@ -5066,6 +5078,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   // its sparkline — single-offer merchants are the common case, so without this their
   // history would never be visible. With no trend it renders the original flat row,
   // pixel-identical to before (no chevron, not clickable).
+  const favTip = (on) => (on ? 'Remove this store from your favorites' : 'Add this store to your favorites');
   function renderSingleItemCard(group, rank) {
     const item = group.bestItem;
     const isFav = favorites.has(item.merchantName);
@@ -5083,8 +5096,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
         ${attributionHtml(item)}
         ${ruleTagsHtml(item)}
       </div>`;
-    const favBtn = `<button class="cos-fav-btn ${isFav ? 'cos-fav-active' : ''}" data-merchant="${escapeHtml(item.merchantName)}" data-domain="${escapeHtml(item.domain || '')}">★</button>`;
-    const linkHtml = item.href && !isUpcoming(item) ? `<a class="cos-item-link" href="${escapeHtml(fixHref(item.href))}" target="_blank">→</a>` : '';
+    const favBtn = `<button class="cos-fav-btn ${isFav ? 'cos-fav-active' : ''}" data-merchant="${escapeHtml(item.merchantName)}" data-domain="${escapeHtml(item.domain || '')}" title="${favTip(isFav)}">★</button>`;
+    const linkHtml = item.href && !isUpcoming(item) ? `<a class="cos-item-link" href="${escapeHtml(fixHref(item.href))}" target="_blank" title="Open this offer" aria-label="Open this offer">→</a>` : '';
 
     // Expandable only when there's an actual trend to show.
     const hasTrend = showPref('history') && (historySeries[item.merchantName]?.length || 0) >= 2;
@@ -5122,8 +5135,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const isFav = favorites.has(group.merchant);
     const expanded = expandedGroups.has(group.groupKey);
     const childrenHtml = group.items.map(item => {
-      const cp = getPillColor(item);
-      const cpH = cp ? `<span class="cos-item-pill" style="background:${cp.bg};color:${cp.text}">${cp.label}</span>` : '';
+      const cpH = pillTagHtml(item);
       const catsHtml = Array.isArray(item.cashbackCategories) && item.cashbackCategories.length > 0
         ? `<div class="cos-cashback-cats">${item.cashbackCategories.map(c => `<div class="cos-cashback-cat"><span class="cos-cat-name">${escapeHtml(c.name)}</span><span class="cos-cat-rate">${escapeHtml(c.cashback)}</span></div>`).join('')}</div>`
         : '';
@@ -5151,9 +5163,9 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
         </div>
         ${group.bestCashbackRaw
           ? `<div class="cos-item-reward" style="color:${cbColor}"><div class="cos-reward-value">${escapeHtml(group.bestCashbackRaw)}</div><div class="cos-reward-label">best</div>${group.bestRewardMaxPayout ? `<div class="cos-reward-max">${escapeHtml(group.bestRewardMaxPayout)} max</div>` : ''}</div>`
-          : `<div class="cos-item-reward cos-reward-pending" title="Cashback rate not yet available"><div class="cos-reward-value">Soon</div><div class="cos-reward-label">TBD</div></div>`}
+          : `<div class="cos-item-reward cos-reward-pending" title="Capital One Shopping does not show the rate yet"><div class="cos-reward-value">Soon</div><div class="cos-reward-label">no rate yet</div></div>`}
         ${alertBtnHtml(group.merchant, group.bestCashbackType)}
-        <button class="cos-fav-btn ${isFav ? 'cos-fav-active' : ''}" data-merchant="${escapeHtml(group.merchant)}" data-domain="${escapeHtml(best.domain || '')}">★</button>
+        <button class="cos-fav-btn ${isFav ? 'cos-fav-active' : ''}" data-merchant="${escapeHtml(group.merchant)}" data-domain="${escapeHtml(best.domain || '')}" title="${favTip(isFav)}">★</button>
         <div class="cos-group-chevron">${expanded ? '▾' : '▸'}</div>
       </div>
       <div class="cos-group-children" style="display:${expanded ? 'block' : 'none'}">${showPref('history') ? sparklineHtml(group.merchant) : ''}${childrenHtml}</div>
@@ -5325,7 +5337,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
     const items = getFilteredItems();
     if (items.length === 0) {
-      const emptyMsg = loadAllTriggered ? 'No offers match your filters.' : 'Press Load All to load offers.';
+      const emptyMsg = loadAllTriggered ? 'No offer fits your filter or search.' : 'Press Load All above. It loads every offer, which can take a few minutes.';
       pctList.innerHTML = `<div class="cos-col-empty">${escapeHtml(emptyMsg)}</div>`;
       dollarList.innerHTML = `<div class="cos-col-empty">${escapeHtml(emptyMsg)}</div>`;
       if (pctCountEl) pctCountEl.textContent = '';
@@ -5346,7 +5358,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       const rendered = renderColumn(groups, bonusItems, 'No offers.', valueSort);
       pctList.innerHTML = rendered.html;
       dollarList.innerHTML = '';
-      if (pctCountEl) pctCountEl.textContent = `${rendered.groupCount} merchants · ${items.length} offers`;
+      if (pctCountEl) pctCountEl.textContent = `${rendered.groupCount} stores · ${items.length} offers`;
       if (dollarCountEl) dollarCountEl.textContent = '';
       bindColumnInteractions(pctList);
       bindTooltip([pctList]);
@@ -5354,8 +5366,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       if (countEl) {
         const total = allItems.length + waitingItems().length, shown = items.length;
         countEl.textContent = shown === total
-          ? `${total} offers · ${rendered.groupCount} merchants`
-          : `${shown} of ${total} offers · ${rendered.groupCount} merchants`;
+          ? `${total} offers · ${rendered.groupCount} stores`
+          : `${shown} of ${total} offers · ${rendered.groupCount} stores`;
       }
       return;
     }
@@ -5375,10 +5387,10 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     pctList.innerHTML = pctRendered.html;
     dollarList.innerHTML = dollarRendered.html;
 
-    if (pctCountEl) pctCountEl.textContent = pctItems.length > 0 ? `${pctRendered.groupCount} merchants · ${pctItems.length} offers` : '';
+    if (pctCountEl) pctCountEl.textContent = pctItems.length > 0 ? `${pctRendered.groupCount} stores · ${pctItems.length} offers` : '';
     if (dollarCountEl) {
       const totalDollar = dollarItems.length + bonusItems.length;
-      dollarCountEl.textContent = totalDollar > 0 ? `${dollarRendered.groupCount} merchants · ${totalDollar} offers` : '';
+      dollarCountEl.textContent = totalDollar > 0 ? `${dollarRendered.groupCount} stores · ${totalDollar} offers` : '';
     }
 
     bindColumnInteractions(pctList);
@@ -5390,8 +5402,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       const total = allItems.length + waitingItems().length, shown = items.length;
       const merchants = pctRendered.groupCount + dollarRendered.groupCount;
       countEl.textContent = shown === total
-        ? `${total} offers · ${merchants} merchants`
-        : `${shown} of ${total} offers · ${merchants} merchants`;
+        ? `${total} offers · ${merchants} stores`
+        : `${shown} of ${total} offers · ${merchants} stores`;
     }
   }
 
@@ -5422,11 +5434,11 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
         if (favorites.has(m)) {
           favorites.delete(m);
           // Update all star instances for this merchant across both columns
-          document.querySelectorAll(`.cos-fav-btn[data-merchant="${CSS.escape(m)}"]`).forEach(b => b.classList.remove('cos-fav-active'));
+          document.querySelectorAll(`.cos-fav-btn[data-merchant="${CSS.escape(m)}"]`).forEach(b => { b.classList.remove('cos-fav-active'); b.title = favTip(false); });
           showToast(`Removed ${m} from favorites`);
         } else {
           favorites.add(m);
-          document.querySelectorAll(`.cos-fav-btn[data-merchant="${CSS.escape(m)}"]`).forEach(b => b.classList.add('cos-fav-active'));
+          document.querySelectorAll(`.cos-fav-btn[data-merchant="${CSS.escape(m)}"]`).forEach(b => { b.classList.add('cos-fav-active'); b.title = favTip(true); });
           btn.classList.remove('cos-fav-just-activated');
           void btn.offsetWidth;
           btn.classList.add('cos-fav-just-activated');
@@ -5505,6 +5517,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   // shows the truth again — the Multi-Account Collector reads these classes.
   // Safe to call when the button isn't in the page.
   let loadComplete = false;
+  const LOAD_TIP = 'Loads every offer of Capital One Shopping into this list. That can take a few minutes';
   const ICON_LOAD = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>';
   const ICON_STOP_SQ = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12"/></svg>';
   const ICON_CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>';
@@ -5515,17 +5528,17 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     btn.classList.toggle('cos-autoscroll-done', !autoScrolling && loadComplete);
     if (autoScrolling) {
       btn.disabled = false;
-      btn.title = 'Auto-scroll to load all offers';
+      btn.title = 'Stop loading. The offers that are already here stay';
       btn.innerHTML = ICON_STOP_SQ + ' Stop';
     } else if (loadComplete) {
       btn.disabled = true;
       btn.title = loadViaScroll
-        ? 'Loaded by scrolling. The end was guessed when no more offers appeared, so a few may be missing. Refresh the page to load again.'
-        : 'Refresh page to load offers again';
+        ? 'Loaded by scrolling. The end was guessed when no more offers appeared, so a few may be missing. Load the page again (F5) to start over.'
+        : 'Every offer is in the list. Load the page again (F5) to get them new';
       btn.innerHTML = ICON_CHECK + ' ' + (loadViaScroll ? 'Loaded' : 'All Loaded');
     } else {
       btn.disabled = false;
-      btn.title = 'Auto-scroll to load all offers';
+      btn.title = LOAD_TIP;
       btn.innerHTML = ICON_LOAD + ' Load All';
     }
   }
@@ -5770,17 +5783,17 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
   function showFavoritesPopover() {
     if (visitInterval) { stopAutoVisit(); return; }
-    if (favorites.size === 0) { alert('No favorites yet. Star merchants or add them manually via the edit button.'); return; }
+    if (favorites.size === 0) { alert('No favorites yet. Click the ★ of a store in the list, or add one with the \u270E button.'); return; }
 
     const all = getAllFavoriteDomains();
     if (all.length === 0) {
-      alert('None of your favorites have a known website. Click the edit (\u270E) button next to Favorites to add a domain for each.');
+      alert('None of your favorites have a known website. Click the \u270E button next to Visit favorites and type in a website for each.');
       return;
     }
 
     const missing = favorites.size - all.length;
     const msg = missing > 0
-      ? `Visit ${all.length} favorite site${all.length === 1 ? '' : 's'}?\n\n(${missing} favorite${missing === 1 ? ' has' : 's have'} no website set — use Edit to add one.)`
+      ? `Visit ${all.length} favorite site${all.length === 1 ? '' : 's'}?\n\n(${missing} favorite${missing === 1 ? ' has' : 's have'} no website yet. The \u270E button adds one.)`
       : `Visit all ${all.length} favorite site${all.length === 1 ? '' : 's'}?`;
     if (!confirm(visitTracked ? msg + '\n\n' + visitHowNote(all) : msg)) return;
 
@@ -5789,7 +5802,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     startAutoVisit(all, (status, idx, total) => {
       if (status === 'start') btn.classList.add('cos-autoscroll-active');
       if (status === 'visiting') btn.innerHTML = `${ICON} ${idx}/${total}`;
-      if (status === 'done' || status === 'stopped') { btn.classList.remove('cos-autoscroll-active'); btn.innerHTML = `${ICON} Favorites <span id="cos-fav-count">(${favorites.size})</span>`; }
+      if (status === 'done' || status === 'stopped') { btn.classList.remove('cos-autoscroll-active'); btn.innerHTML = `${ICON} Visit favorites <span id="cos-fav-count">(${favorites.size})</span>`; }
     });
   }
 
@@ -5805,9 +5818,9 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       const favArr = [...favorites];
       const missingCount = favArr.filter(name => !manualFavDomains[name] && !allItems.find(i => i.merchantName === name && i.domain)).length;
       editor.innerHTML = `
-        <div class="cos-cat-editor-header"><span>Edit Favorites (${favArr.length})</span><button id="cos-fav-editor-close">\u2715</button></div>
+        <div class="cos-cat-editor-header"><span>Edit favorites (${favArr.length})</span><button id="cos-fav-editor-close" title="Close">\u2715</button></div>
         <div class="cos-cat-editor-body">
-          ${missingCount > 0 ? `<div class="cos-fav-warning">\u26A0 ${missingCount} favorite${missingCount === 1 ? '' : 's'} missing a website — click to set one so they can be visited.</div>` : ''}
+          ${missingCount > 0 ? `<div class="cos-fav-warning">\u26A0 ${missingCount} favorite${missingCount === 1 ? '' : 's'} without a website. Type it in, so that Visit favorites can open it.</div>` : ''}
           <div class="cos-cat-editor-list">${favArr.map(name => {
             const manualDomain = manualFavDomains[name] || '';
             const offerDomain = allItems.find(i => i.merchantName === name && i.domain)?.domain || '';
@@ -5817,15 +5830,15 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
               <span class="cos-cat-editor-name">${escapeHtml(name)}</span>
               ${hasDomain
                 ? `<span class="cos-cat-editor-domains">${escapeHtml(displayDomain)}</span>`
-                : `<input class="cos-fav-inline-domain" data-name="${escapeHtml(name)}" placeholder="Set domain.com..." />`}
+                : `<input class="cos-fav-inline-domain" data-name="${escapeHtml(name)}" placeholder="Its website, like chewy.com" />`}
               <button class="cos-cat-editor-del cos-fav-del" data-name="${escapeHtml(name)}" title="Remove">\u2715</button>
             </div>`;
-          }).join('')}${favArr.length === 0 ? '<div style="text-align:center;color:#847e72;padding:20px;font-size:11px">No favorites yet. Star merchants in the list or add below.</div>' : ''}
+          }).join('')}${favArr.length === 0 ? '<div style="text-align:center;color:#847e72;padding:20px;font-size:11px">No favorites yet. Click the ★ of a store in the list, or add one below.</div>' : ''}
           </div>
           <div class="cos-fav-add-form">
             <div class="cos-fav-add-row">
-              <input id="cos-fav-add-name" placeholder="Merchant name..." />
-              <input id="cos-fav-add-domain" placeholder="domain.com (required)" />
+              <input id="cos-fav-add-name" placeholder="Store name..." />
+              <input id="cos-fav-add-domain" placeholder="Its website, like chewy.com" />
             </div>
             <button id="cos-fav-add-btn">+ Add Favorite</button>
           </div>
@@ -5860,7 +5873,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
         const domainInput = editor.querySelector('#cos-fav-add-domain');
         const name = nameInput.value.trim();
         const domain = domainInput.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*/, '');
-        if (!name) { alert('Enter a merchant name.'); nameInput.focus(); return; }
+        if (!name) { alert('Enter the name of a store.'); nameInput.focus(); return; }
         if (!domain) { alert('Enter a website (e.g. chewy.com). Without it, the favorite can\'t be visited.'); domainInput.focus(); return; }
         // Basic sanity check — must look like a domain
         if (!WEBSITE.test(domain)) { alert('That doesn\'t look like a valid website (e.g. chewy.com).'); domainInput.focus(); return; }
@@ -5895,9 +5908,9 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   // The "how a visit counts" line for the confirm dialogs. Depends on the
   // "Visit through C1S tracking links" setting.
   function visitHowNote(domains) {
-    if (!visitTracked) return 'Visits only count if the Capital One Shopping browser extension is installed and signed in, in THIS Chrome profile. The extension records the visit. This script only opens the tabs.';
+    if (!visitTracked) return 'A visit counts only if the Capital One Shopping browser extension is installed and signed in, in this browser profile. The extension reports the visit. This script only opens the tabs.';
     const plain = domains.filter(d => !(d.href && fixHref(d.href))).length;
-    return 'Opening through C1S tracking links (see Settings): C1S records each click itself, so the extension is not needed, but every click starts that offer\'s attribution window.'
+    return 'The stores open through their offer links (see Settings). Capital One Shopping counts each visit itself, so you don\'t need its extension. The days of each offer start to run with the visit.'
       + (plain > 0 ? ` ${plain} site${plain === 1 ? ' has' : 's have'} no offer link loaded and will open plainly.` : '');
   }
 
@@ -6090,16 +6103,16 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     // and big runs (favorites + EVERY loaded offer's domain) can take a while.
     if (domains.length) {
       const mins = Math.max(1, Math.round(domains.length * (visitDwellMs() + 1000) / 60000));
-      const what = domains.length > 25 ? `\n\nThat's your favorites plus every loaded offer's domain.` : '';
-      if (!confirm(`Auto-Visit will open & close ${domains.length} merchant site${domains.length === 1 ? '' : 's'}, one at a time (about ${mins} min).${what}\n\n${visitHowNote(domains)} Continue?`)) return;
+      const what = domains.length > 25 ? `\n\nThese are your favorites and every store in the list.` : '';
+      if (!confirm(`Auto-Visit opens ${domains.length} store website${domains.length === 1 ? '' : 's'} and closes ${domains.length === 1 ? 'it' : 'them'} again, one at a time. That takes about ${mins} min. It buys nothing, and you can stop it with the same button.${what}\n\n${visitHowNote(domains)} Continue?`)) return;
     }
 
     startAutoVisit(domains, (status, idx, total) => {
-      if (status === 'empty') { alert('No merchant domains found. Load more offers first.'); return; }
+      if (status === 'empty') { alert('There is no store to visit yet. Press Load All first.'); return; }
       if (status === 'start') { btn.classList.add('cos-autoscroll-active'); }
       if (status === 'visiting') { btn.innerHTML = `${ICON_STOP} Visiting ${idx}/${total}`; }
       if (status === 'blocked') { alert('Pop-ups are blocked for capitaloneshopping.com.\n\nAllow pop-ups for this site (click the icon in the address bar), then run Auto-Visit again.'); }
-      if (status === 'done') { btn.classList.remove('cos-autoscroll-active'); btn.innerHTML = `${ICON_CLOCK} Visits finished \u2713`; btn.title = visitTracked ? 'All tabs were opened through C1S tracking links.' : 'All tabs were opened. Whether each visit counted is up to the C1S extension.'; setTimeout(() => { btn.innerHTML = `${ICON_CLOCK} Auto-Visit`; btn.title = 'Auto-visit all merchants with active offers'; }, 3000); }
+      if (status === 'done') { btn.classList.remove('cos-autoscroll-active'); btn.innerHTML = `${ICON_CLOCK} Visits finished \u2713`; btn.title = visitTracked ? 'All stores were opened through their offer links.' : 'All stores were opened. The Capital One Shopping extension decides if a visit counted.'; setTimeout(() => { btn.innerHTML = `${ICON_CLOCK} Auto-Visit`; btn.title = AUTO_VISIT_TIP; }, 3000); }
       if (status === 'stopped') { btn.classList.remove('cos-autoscroll-active'); btn.innerHTML = `${ICON_CLOCK} Auto-Visit`; }
     });
   }
@@ -6117,7 +6130,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   // for the next time it becomes visible, so an unattended reload can't eat it.
   const SEEN_VERSION_KEY = 'cos-sorter-seen-version';
   // Optional one-liner about what's new in THIS version; set to '' when there's nothing to say.
-  const SORTER_UPDATE_NOTE = 'Auto-Visit is safer: a store page can no longer send this tab to another address.';
+  const SORTER_UPDATE_NOTE = 'Point at a button and it says what it does.';
   function announceUpdate() {
     const seen = storeGetString(SEEN_VERSION_KEY, '');
     if (seen === SORTER_VERSION) return;
@@ -6233,12 +6246,12 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   }
 })();
 /* <<< cos-sorter.user.js */
-})({ script: {"name":"C1S — Offer Sorter","version":"1.20.2"} }, true);
+})({ script: {"name":"C1S — Offer Sorter","version":"1.20.3"} }, true);
   });
 
   start("tracker", "Rewards Tracker", "__crtTracker", false, () => {
 (function (GM_info, COS_APPS_BUNDLE) {
-/* >>> cos-rewards-tracker.user.js 1.15.1 */
+/* >>> cos-rewards-tracker.user.js 1.15.2 */
 (function () {
   'use strict';
   if (window.__cosApps && typeof COS_APPS_BUNDLE === 'undefined') return; // COS Apps already runs this app
@@ -6682,6 +6695,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     return base;
   }
 
+  const NOT_SAVED = 'This snapshot was not saved: the storage of the browser for this site is full';
   function warnIfPruned({ snaps, log, ledgerOk = true, ledgerAte = 0 }) {
     // Ordered by severity — only the worst gets said, since the toast is a
     // singleton and a stacked queue would just overwrite itself.
@@ -6909,14 +6923,14 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     { key: 'orderId',         label: 'Order ID' },
     { key: 'tripId',          label: 'Trip ID' },
     { key: 'status',          label: 'Status' },
-    { key: 'vendor',          label: 'Vendor' },
-    { key: 'domain',          label: 'Domain' },
+    { key: 'vendor',          label: 'Store',            csv: 'Vendor' },
+    { key: 'domain',          label: 'Website',          csv: 'Domain' },
     { key: 'purchaseAmount',  label: 'Purchase Amount',  fmt: 'money' },
     { key: 'rewardsAmount',   label: 'Rewards Amount',   fmt: 'money' },
     { key: 'rate',            label: 'Rate',             fmt: 'rate', computed: true },
     { key: 'couponsSavings',  label: 'Coupon Savings',   fmt: 'money' },
     { key: 'orderCurrency',   label: 'Currency' },
-    { key: 'createdAt',       label: 'Created',          fmt: 'date' },
+    { key: 'createdAt',       label: 'Trip date',        fmt: 'date', csv: 'Created' },
     { key: 'payoutAt',        label: 'Expected Payout',  fmt: 'date' },
     { key: 'payoutGroupingName', label: 'Payout Group' },
   ];
@@ -7737,7 +7751,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
         setScanStatus(siteInMaintenance()
           ? 'error: site maintenance — trips unreadable'
           : `error: could not read trips (${detail})`);
-        toast('Could not read data. Make sure the dashboard is loaded.', 'error');
+        toast('Could not read your trips. Wait until the page has loaded, then press Snapshot again.', 'error');
         return;
       }
       if (scanBtn) scanBtn.textContent = `⏳ Capturing ${snap.trips.length} trips…`;
@@ -7784,19 +7798,19 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
         // ever shown as the verified timestamp; nothing reads it for control flow).
         if (opts.silent && newCount < prevCount) {
           setScanStatus(`error: partial — read ${newCount} of ${prevCount} trips (kept previous)`);
-          toast(`Auto-snapshot skipped — only ${newCount}/${prevCount} trips loaded (kept previous).`, 'warning');
+          toast(`Nothing saved: only ${newCount} of ${prevCount} trips loaded. The snapshot before stays.`, 'warning');
           return;
         }
         const drop = prevCount - newCount;
         if (drop > 5 && newCount < prevCount * 0.95) {
           const ok = confirm(
             `⚠️ This snapshot has ${newCount} trips, but the previous had ${prevCount} (${drop} fewer).\n\n` +
-            `This usually means the page didn't finish loading all trips. Saving a partial snapshot will cause false "removed" and "added" changes.\n\n` +
+            `This usually means the page didn't finish loading all trips. If you save it, the Changes tab will say that trips are gone, and later that they are new.\n\n` +
             `Save anyway?`
           );
           if (!ok) {
             setScanStatus(`error: partial — ${newCount} of ${prevCount} trips, discarded`);
-            toast('Snapshot discarded — try again after page fully loads', 'warning');
+            toast('Not saved. Wait until the page has loaded, then press Snapshot again.', 'warning');
             return;
           }
           // Saved on the user's say-so, but still a known-short read. The snapshot
@@ -7857,8 +7871,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
           // stamp. Nothing was lost, so this must not mark the account untrusted.
           setScanStatus(writeStatus(okStatus, { ledgerOk, snaps: verifyRes, snapsOptional: true }));
           toast(completeRead
-            ? `No changes — verified just now (${snap.trips.length} trips)`
-            : `No changes in the ${snap.trips.length} trips read, but the read was partial — not verified`, completeRead ? 'info' : 'warning');
+            ? `No changes (${snap.trips.length} trips checked)`
+            : `No changes in the ${snap.trips.length} trips that loaded, but not all trips did`, completeRead ? 'info' : 'warning');
           warnIfPruned({ snaps: verifyRes, ledgerOk, ledgerAte });
           refreshUI();
           return;
@@ -7896,7 +7910,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
         setScanStatus(writeStatus(okStatus, { ledgerOk, log: logRes, snaps: snapsRes }));
         const tripCount = snap.trips?.length || dedupTrips(resolveTrips(snap, live)).length;
-        toast(`Snapshot saved (${tripCount} trips) — Changes: ${parts.join(', ')}`, 'warning');
+        if (snapsRes.ok && logRes.ok) toast(`Snapshot saved (${tripCount} trips) — Changes: ${parts.join(', ')}`, 'warning');
+        else toast(NOT_SAVED, 'error');
         warnIfPruned({ snaps: snapsRes, log: logRes, ledgerOk, ledgerAte });
         refreshUI();
         return;
@@ -7906,7 +7921,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       live.push(snap);
       const snapsRes = putSnaps(live);
       setScanStatus(writeStatus(okStatus, { ledgerOk, snaps: snapsRes }));
-      toast(`Snapshot saved — ${snap.trips.length} trips captured`, 'success');
+      if (snapsRes.ok) toast(`Snapshot saved with ${snap.trips.length} trips`, 'success');
+      else toast(NOT_SAVED, 'error');
       warnIfPruned({ snaps: snapsRes, ledgerOk, ledgerAte });
       refreshUI();
     } catch (e) {
@@ -8062,10 +8078,10 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const snaps = getSnaps();
     const s = snaps.at(-1);
     const resolved = s ? resolveTrips(s, snaps) : [];
-    if (!resolved.length) return toast('No data to export.', 'warning');
+    if (!resolved.length) return toast('There are no trips yet. Press Snapshot first.', 'warning');
     const trips = dedupTrips(resolved);
     const cols = FIELDS.map((f) => f.key);
-    const hdrs = FIELDS.map((f) => f.label);
+    const hdrs = FIELDS.map((f) => f.csv || f.label); // the names in the file stay, for people who already use it
     let csv = hdrs.map((h) => `"${h}"`).join(',') + '\n';
     for (const t of trips) {
       csv += cols.map((c) => `"${String(t[c] ?? '').replace(/"/g, '""')}"`).join(',') + '\n';
@@ -8077,7 +8093,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   function exportJSON() {
     const snaps = getSnaps();
     const s = snaps.at(-1);
-    if (!s) return toast('No data to export.', 'warning');
+    if (!s) return toast('There are no trips yet. Press Snapshot first.', 'warning');
     const out = { ...s, trips: resolveTrips(s, snaps) };
     delete out.tripsRef;
     dl(`${fnameStem('c1s-rewards')}-${ds()}.json`, JSON.stringify(out, null, 2), 'application/json');
@@ -8086,7 +8102,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
   function exportLog() {
     const log = getLog();
-    if (!log.length) return toast('No change history.', 'warning');
+    if (!log.length) return toast('There are no changes yet.', 'warning');
     dl(`${fnameStem('c1s-changelog')}-${ds()}.json`, JSON.stringify(log, null, 2), 'application/json');
     toast('Changelog exported', 'success');
   }
@@ -8094,7 +8110,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   /** Every trip ever seen, newest activity first — the permanent record. */
   function exportLedger() {
     const led = Object.values(getLedger());
-    if (!led.length) return toast('Ledger is empty — run a scan first.', 'warning');
+    if (!led.length) return toast('There are no trips yet. Press Snapshot first.', 'warning');
     led.sort((a, b) => String(b.lastSeen).localeCompare(String(a.lastSeen)));
     dl(`${fnameStem('c1s-trip-ledger')}-${ds()}.json`, JSON.stringify(led, null, 2), 'application/json');
     toast(`Ledger exported — ${led.length} trips`, 'success');
@@ -8102,7 +8118,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
   function exportAllSnaps() {
     const snaps = getSnaps();
-    if (!snaps.length) return toast('No snapshots.', 'warning');
+    if (!snaps.length) return toast('There are no snapshots yet. Press Snapshot first.', 'warning');
     // Resolve all tripsRef so export is self-contained
     const out = snaps.map((s) => {
       if (s.tripsRef !== undefined) {
@@ -8131,7 +8147,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
           // Accept either an array of snapshots or a single snapshot
           if (Array.isArray(data)) imported = data;
           else if (data.ts && (data.trips || data.tripsRef !== undefined)) imported = [data];
-          else { toast('Invalid file format.', 'error'); return; }
+          else { toast('This is not a file from Export → All snapshots.', 'error'); return; }
 
           // Validate structure
           const valid = imported.filter((s) => s.ts && (Array.isArray(s.trips) || s.tripsRef !== undefined));
@@ -8227,6 +8243,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const toggle = document.createElement('div');
     toggle.id = 'crt-toggle';
     toggle.classList.add(themeClass());
+    toggle.title = 'Rewards Tracker: all your shopping trips, what they pay you, and what changed';
     toggle.innerHTML = `
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -8256,7 +8273,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
           <span id="crt-acct" style="display:none"></span>
         </div>
         <div class="crt-hdr-r">
-          <button id="crt-theme-btn" title="Toggle theme">
+          <button id="crt-theme-btn" title="Light or dark">
             <svg id="crt-ico-sun" width="12" height="12" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/>
@@ -8284,7 +8301,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       </div>
 
       <div class="crt-acts">
-        <button class="crt-btn primary" id="crt-scan" style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        <button class="crt-btn primary" id="crt-scan" title="Reads all your shopping trips and saves them with the date. The next snapshot then shows what changed" style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
@@ -8293,7 +8310,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
         </button>
         <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
           <div class="crt-exp-wrap">
-            <button class="crt-btn" id="crt-exp-btn" style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+            <button class="crt-btn" id="crt-exp-btn" title="Save your trips, the snapshots or the change history as a file" style="display:flex;align-items:center;gap:5px;flex-shrink:0">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -8302,14 +8319,14 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
               Export ▾
             </button>
             <div class="crt-exp-menu" id="crt-exp-menu">
-              <button data-x="csv">📄 Latest snapshot (CSV)</button>
-              <button data-x="json">{ } Latest snapshot (JSON)</button>
+              <button data-x="csv">📄 Latest snapshot (CSV, for Excel)</button>
+              <button data-x="json">{ } Latest snapshot (JSON, for programs)</button>
               <button data-x="log">📋 Change history</button>
-              <button data-x="ledger">🗄️ Trip ledger (all trips ever)</button>
-              <button data-x="all">📦 All snapshots</button>
+              <button data-x="ledger">🗄️ Trip ledger (every trip ever seen)</button>
+              <button data-x="all">📦 All snapshots (to bring back with Import)</button>
             </div>
           </div>
-          <button class="crt-btn" id="crt-imp-btn" style="display:flex;align-items:center;gap:5px;flex-shrink:0">
+          <button class="crt-btn" id="crt-imp-btn" title="Bring back snapshots from a file that you saved with Export → All snapshots" style="display:flex;align-items:center;gap:5px;flex-shrink:0">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -8557,7 +8574,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (!s) {
       // Still show Trip Watch with no snapshots — otherwise you couldn't add a
       // purchase to track BEFORE you've ever snapshotted (which is the whole point).
-      el.innerHTML = emptyState('📸', 'No snapshots yet', `Click "Snapshot" to capture your dashboard data — or add a Trip Watch below to track a purchase before it posts.`) + renderTripWatch();
+      el.innerHTML = emptyState('📸', 'No snapshots yet', `Press Snapshot above. It reads all your shopping trips: the purchases that Capital One Shopping saw, and what each one pays you. Every later snapshot shows what changed.`) + renderTripWatch();
       wireTripWatch();
       return;
     }
@@ -8586,11 +8603,11 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     // Pending sub-label: nearest upcoming payout among pending trips.
     let pendingSub = `${pendingCount} trip${pendingCount === 1 ? '' : 's'}`;
     if (nearestPayoutIso) {
-      const pd = new Date(nearestPayoutIso), td = new Date();
+      const pd = parseDateish(nearestPayoutIso), td = new Date();
       const days = Math.round(
         (new Date(pd.getFullYear(), pd.getMonth(), pd.getDate()) -
          new Date(td.getFullYear(), td.getMonth(), td.getDate())) / 86400000);
-      pendingSub = `next ${days < 0 ? 'overdue' : days === 0 ? 'due today' : days === 1 ? 'in 1 day' : 'in ' + days + ' days'}`;
+      pendingSub = days < 0 ? 'a payout is late' : `next ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days'}`;
     }
 
     // Regression warning — trips that lost ground since the previous snapshot
@@ -8602,7 +8619,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       const rows = regressions.slice(0, 8).map((r) =>
         `<li>${esc(r.vendor || 'Unknown')} — <b>${esc(r.from)} → ${esc(r.to)}</b>${typeof r.rewards === 'number' && r.rewards > 0 ? ` (${fmtMoney(r.rewards, cur)})` : ''}</li>`).join('');
       h += `<div class="crt-warn" style="margin-bottom:14px"><span class="wico">⚠️</span><div>
-        <b>${regressions.length} trip${regressions.length === 1 ? '' : 's'} lost ground since the last snapshot${lost > 0 ? ` · ${fmtMoney(lost, cur)} at risk` : ''}</b>
+        <b>${regressions.length} trip${regressions.length === 1 ? '' : 's'} got worse since the last snapshot${lost > 0 ? ` · ${fmtMoney(lost, cur)} at risk` : ''}</b>
         <ul style="margin:6px 0 0;padding-left:18px;line-height:1.7">${rows}${regressions.length > 8 ? `<li>…and ${regressions.length - 8} more</li>` : ''}</ul>
       </div></div>`;
     }
@@ -8611,10 +8628,10 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     // One row of 4 (compact type); drops back to 2×2 via container query when the
     // panel is resized narrow (see .crt-grid.quad CSS).
     h += `<div class="crt-grid quad">
-      <div class="crt-card"><div class="lb">Trips in Snapshot</div><div class="vl">${trips.length}</div></div>
-      <div class="crt-card crt-card-accent"><div class="lb">Pending Payout</div><div class="vl">${fmtMoney(pendingRewards, cur)}</div><div class="sub">${esc(pendingSub)}</div></div>
-      <div class="crt-card"><div class="lb">Snapshot Rewards</div><div class="vl">${fmtMoney(totalRewards, cur)}</div></div>
-      <div class="crt-card"><div class="lb">Snapshot Savings</div><div class="vl">${fmtMoney(totalSavings, cur)}</div></div>
+      <div class="crt-card"><div class="lb">Shopping trips</div><div class="vl">${trips.length}</div></div>
+      <div class="crt-card crt-card-accent" title="Rewards of trips that are on their way: earned, but not paid to you yet"><div class="lb">On the way</div><div class="vl">${fmtMoney(pendingRewards, cur)}</div><div class="sub">${esc(pendingSub)}</div></div>
+      <div class="crt-card" title="The rewards of all these trips together, paid or not"><div class="lb">All rewards</div><div class="vl">${fmtMoney(totalRewards, cur)}</div></div>
+      <div class="crt-card" title="What coupons from Capital One Shopping saved you on these trips"><div class="lb">Coupon savings</div><div class="vl">${fmtMoney(totalSavings, cur)}</div></div>
     </div>`;
 
     // Status bar
@@ -8632,7 +8649,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     }
 
     h += `<div class="crt-card full" style="margin-bottom:14px">
-      <div class="lb" style="margin-bottom:8px">Status Breakdown</div>
+      <div class="lb" style="margin-bottom:8px">Status of your trips</div>
       <div class="crt-seg">${segments}</div>
       <div class="crt-seg-leg" style="margin-top:8px">${legend}</div>
     </div>`;
@@ -8653,8 +8670,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
         const rate = d.purchase > 0 ? ((d.rewards / d.purchase) * 100).toFixed(1) + '%' : '—';
         return [esc(v), `${d.count}`, fmtMoney(d.purchase), fmtMoney(d.rewards), rate];
       });
-      const vTable = splitTable(['Vendor', 'Trips', 'Purchased', 'Rewards', '<abbr title="Rewards ÷ Purchase Amount" style="text-decoration:underline dotted;cursor:help">Rate</abbr>'], vTableRows);
-      h += accordion('🏪', 'By Vendor', vTable);
+      const vTable = splitTable(['Store', 'Trips', 'Purchased', 'Rewards', '<abbr title="Rewards ÷ what you paid" style="text-decoration:underline dotted;cursor:help">Rate</abbr>'], vTableRows);
+      h += accordion('🏪', 'By store', vTable);
     }
 
     // Payouts — past (already-paid) dates are always hidden here; the full
@@ -8689,7 +8706,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       // Countdown for every not-yet-paid payout (accent when due within a week).
       let soonTag = '';
       if (daysUntil >= 0) {
-        const txt = daysUntil === 0 ? 'TODAY' : daysUntil === 1 ? 'TOMORROW' : daysUntil + 'd';
+        const txt = daysUntil === 0 ? 'TODAY' : daysUntil === 1 ? 'TOMORROW' : 'in ' + daysUntil + 'd';
         soonTag = ` <span class="crt-cd${daysUntil <= PAYOUT_SOON_DAYS ? ' soon' : ''}">${txt}</span>`;
       }
       const vList = [...v.vendors];
@@ -8699,11 +8716,11 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       pTableRows.push([esc(d) + soonTag, vendorTxt, `${v.count}`, fmtMoney(v.amount)]);
     }
     const pTable = pTableRows.length
-      ? splitTable(['Date', 'Vendors', 'Trips', 'Amount'], pTableRows, 6, 2)
+      ? splitTable(['Date', 'Stores', 'Trips', 'Amount'], pTableRows, 6, 2)
       : '<div style="opacity:.4;font-size:12px;padding:4px 0">No upcoming payouts.</div>';
     h += `<div class="crt-ci open" style="margin-top:8px">
       <div class="crt-ci-h" onclick="this.parentElement.classList.toggle('open')">
-        <span>📅 Expected Payouts</span><span class="arr">▾</span>
+        <span>📅 Expected payouts</span><span class="arr">▾</span>
       </div>
       <div class="crt-ci-b">
         ${pTable}
@@ -8727,13 +8744,13 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
           <span style="font-size:10px;opacity:.5;min-width:80px;text-align:right">${fmtDateShort(t.createdAt)}</span>
         </div>`;
       }
-      h += accordion('⚡', 'Recent Activity', rRows, true, ' style="margin-top:8px"');
+      h += accordion('⚡', 'Latest trips', rRows, true, ' style="margin-top:8px"');
     }
 
     // Trip Watch
     h += renderTripWatch();
 
-    const verified = s.lastChecked ? ` · ✓ Verified: ${fmtDate(s.lastChecked)}` : '';
+    const verified = s.lastChecked ? ` · ✓ Checked again, no changes: ${fmtDate(s.lastChecked)}` : '';
     h += `<div class="crt-meta">Snapshots: ${snaps.length} · Last: ${fmtDate(s.ts)} · Total rewards: ${fmtMoney(totalRewards)}${verified}</div>`;
     el.innerHTML = h;
 
@@ -8771,19 +8788,20 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const snaps = getSnaps();
     const latestTrips = snaps.length ? dedupTrips(resolveTrips(snaps.at(-1), snaps)) : [];
 
-    let body = `<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">
-      <input class="crt-inp" id="crt-tw-vendor" placeholder="Vendor" style="flex:2;min-width:100px">
+    let body = `<div style="font-size:11px;line-height:1.5;margin-bottom:8px;opacity:.7">For a purchase that does not show in your rewards yet. Add it here, and each snapshot looks for it.</div>
+    <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap">
+      <input class="crt-inp" id="crt-tw-vendor" placeholder="Store" style="flex:2;min-width:100px">
       <input class="crt-inp" id="crt-tw-subtotal" placeholder="Subtotal" style="flex:1;min-width:70px" type="number" step="0.01">
       <input class="crt-inp" id="crt-tw-total" placeholder="Order total" style="flex:1;min-width:70px" type="number" step="0.01">
-      <input class="crt-inp" id="crt-tw-rate" placeholder="% back" style="flex:0 0 60px" type="number" step="0.1">
-      <input class="crt-inp" id="crt-tw-cashback" placeholder="$ back" style="flex:0 0 60px" type="number" step="0.01">
-      <input class="crt-inp" id="crt-tw-date" type="date" style="flex:1;min-width:100px" value="${localDS()}">
+      <input class="crt-inp" id="crt-tw-rate" placeholder="% back" style="flex:1 0 76px" type="number" step="0.1">
+      <input class="crt-inp" id="crt-tw-cashback" placeholder="$ back" style="flex:1 0 76px" type="number" step="0.01">
+      <input class="crt-inp" id="crt-tw-date" type="date" title="The day you bought it" style="flex:1;min-width:100px" value="${localDS()}">
       <button class="crt-btn primary" id="crt-tw-add" style="flex-shrink:0">+ Add</button>
     </div>
-    <div style="font-size:10px;margin-bottom:10px;opacity:.45">Subtotal = before tax &amp; shipping (what C1S tracks rewards against). Order total = what you were charged. Enter <b>% back</b> or a flat <b>$ back</b> (e.g. $100 back on a $200 spend).</div>`;
+    <div style="font-size:10px;margin-bottom:10px;opacity:.45">Subtotal = before tax and shipping. Rewards count from that. Order total = what you paid. Fill in <b>% back</b>, or <b>$ back</b> for a fixed amount, like $100 back when you spend $200.</div>`;
 
     if (!items.length) {
-      body += '<div style="opacity:.4;font-size:12px;padding:4px 0">No trips being watched. Add a purchase above to track whether it shows up in your rewards.</div>';
+      body += '<div style="opacity:.4;font-size:12px;padding:4px 0">No purchase on this list yet.</div>';
     }
 
     for (const w of active) {
@@ -8821,45 +8839,45 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
             : '';
         }
         contactRow = `<div style="display:flex;align-items:center;gap:5px;font-size:10px;flex-shrink:0">
-          <span style="opacity:.5">Contacted</span>
-          <input class="crt-inp" type="date" data-wa="contactdate" data-wid="${w.id}" value="${w.contactedAt || ''}" style="padding:3px 5px;font-size:10px;width:auto">
-          <span style="opacity:.5">Follow up</span>
-          <input class="crt-inp" type="date" data-wa="followup" data-wid="${w.id}" value="${w.followUpDate || ''}" style="padding:3px 5px;font-size:10px;width:auto">${fuTag}
+          <span style="opacity:.5" title="The day you wrote to Capital One Shopping about this purchase">Contacted</span>
+          <input class="crt-inp" type="date" data-wa="contactdate" data-wid="${esc(w.id)}" value="${esc(w.contactedAt || '')}" style="padding:3px 5px;font-size:10px;width:auto">
+          <span style="opacity:.5" title="The day you want to ask again">Ask again</span>
+          <input class="crt-inp" type="date" data-wa="followup" data-wid="${esc(w.id)}" value="${esc(w.followUpDate || '')}" style="padding:3px 5px;font-size:10px;width:auto">${fuTag}
         </div>`;
       }
 
       // Auto-reconcile: did a snapshot trip likely match this watched purchase?
       const match = matchWatchToTrips(w, latestTrips);
       const matchRow = match ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.30);font-size:11px;line-height:1.4">
-          <span>✅ Likely posted: <b>${esc(match.vendor)}</b> · ${esc(match.status || '—')}${typeof match.rewardsAmount === 'number' && match.rewardsAmount > 0 ? ` · <b>${fmtMoney(match.rewardsAmount)}</b> reward` : ''}</span>
-          <button class="crt-btn primary" data-wa="confirm-match" data-wid="${w.id}" data-trip="${esc(match._id || tripKey(match))}" style="flex-shrink:0;padding:4px 10px;font-size:11px">Mark tracked</button>
+          <span>✅ Probably this trip: <b>${esc(match.vendor)}</b> · ${esc(match.status || '—')}${typeof match.rewardsAmount === 'number' && match.rewardsAmount > 0 ? ` · <b>${fmtMoney(match.rewardsAmount)}</b> reward` : ''}</span>
+          <button class="crt-btn primary" data-wa="confirm-match" data-wid="${esc(w.id)}" data-trip="${esc(match._id || tripKey(match))}" style="flex-shrink:0;padding:4px 10px;font-size:11px" title="Moves this purchase to the list “In your rewards”">Yes, that is it</button>
         </div>` : '';
 
-      body += `<div class="crt-watch-item" data-wid="${w.id}">
+      body += `<div class="crt-watch-item" data-wid="${esc(w.id)}">
         <div class="crt-watch-info">
           <div class="crt-watch-vendor">${esc(w.vendor)}</div>
-          <div class="crt-watch-detail">${details}</div>
+          <div class="crt-watch-detail">${esc(details)}</div>
           ${matchRow}
         </div>
         ${contactRow}
         <div class="crt-watch-actions">
-          <button title="${w.contacted ? 'Clear contacted' : 'Mark as contacted'}" data-wa="contact" data-wid="${w.id}" style="${w.contacted ? 'background:rgba(245,158,11,.15);color:#f59e0b' : ''}">✎</button>
-          <button title="Mark as tracked" data-wa="track" data-wid="${w.id}">✓</button>
-          <button title="Delete" data-wa="del" data-wid="${w.id}">✕</button>
+          <button title="${w.contacted ? 'Take the dates of your message away' : 'I wrote to Capital One Shopping about this purchase'}" data-wa="contact" data-wid="${esc(w.id)}" style="${w.contacted ? 'background:rgba(245,158,11,.15);color:#f59e0b' : ''}">✎</button>
+          <button title="It is in my rewards now" data-wa="track" data-wid="${esc(w.id)}">✓</button>
+          <button title="Delete" data-wa="del" data-wid="${esc(w.id)}">✕</button>
         </div>
       </div>`;
     }
 
     if (tracked.length) {
-      body += `<div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin:10px 0 6px;opacity:.5">Tracked</div>`;
+      body += `<div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;margin:10px 0 6px;opacity:.5">In your rewards</div>`;
       for (const w of tracked) {
-        body += `<div class="crt-watch-item tracked" data-wid="${w.id}">
+        body += `<div class="crt-watch-item tracked" data-wid="${esc(w.id)}">
           <div class="crt-watch-info">
             <div class="crt-watch-vendor">${esc(w.vendor)}</div>
-            <div class="crt-watch-detail">${[w.subtotal ? fmtMoney(w.subtotal) : (w.amount ? fmtMoney(w.amount) : ''), w.cashback ? fmtMoney(w.cashback) + ' back' : (w.rate ? w.rate + '%' : ''), fmtDateShort(w.date)].filter(Boolean).join(' · ')}</div>
+            <div class="crt-watch-detail">${esc([w.subtotal ? fmtMoney(w.subtotal) : (w.amount ? fmtMoney(w.amount) : ''), w.cashback ? fmtMoney(w.cashback) + ' back' : (w.rate ? w.rate + '%' : ''), fmtDateShort(w.date)].filter(Boolean).join(' · '))}</div>
           </div>
           <div class="crt-watch-actions">
-            <button title="Delete" data-wa="del" data-wid="${w.id}">✕</button>
+            <button title="Delete" data-wa="del" data-wid="${esc(w.id)}">✕</button>
           </div>
         </div>`;
       }
@@ -8868,7 +8886,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const count = active.length ? ` (${active.length})` : '';
     return `<div class="crt-ci open" style="margin-top:8px">
       <div class="crt-ci-h" onclick="this.parentElement.classList.toggle('open')">
-        <span>👁 Trip Watch${count}</span><span class="arr">▾</span>
+        <span>👁 Purchases you wait for${count}</span><span class="arr">▾</span>
       </div>
       <div class="crt-ci-b">${body}</div>
     </div>`;
@@ -8880,7 +8898,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
     addBtn.addEventListener('click', () => {
       const vendor = $('#crt-tw-vendor')?.value.trim();
-      if (!vendor) return toast('Enter a vendor name.', 'error');
+      if (!vendor) return toast('Enter the name of the store.', 'error');
       const subtotal = parseFloat($('#crt-tw-subtotal')?.value) || 0;
       const total = parseFloat($('#crt-tw-total')?.value) || 0;
       const rate = parseFloat($('#crt-tw-rate')?.value) || 0;
@@ -8890,7 +8908,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       items.push({ id: Date.now().toString(36), vendor, subtotal, total, rate, cashback, date, tracked: false });
       putWatch(items);
       renderOverview();
-      toast(`Watching: ${vendor}`, 'success');
+      toast(`Each snapshot now looks for your purchase at ${vendor}`, 'success');
     });
 
     for (const btn of $$('[data-wa]')) {
@@ -8925,7 +8943,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   function renderDiff(d) {
     let h = '';
     if (d.summary.length) {
-      h += `<div class="crt-sh" style="color:#0ea5e9">📊 Dashboard Stats</div>`;
+      h += `<div class="crt-sh" style="color:#0ea5e9">📊 Your balance and totals</div>`;
       let sRows = '';
       for (const c of d.summary) {
         sRows += `<div class="crt-row">
@@ -8956,7 +8974,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     }
 
     if (d.modified?.length) {
-      h += `<div class="crt-sh" style="color:#f59e0b">✏️ Modified (${d.modified.length})</div>`;
+      h += `<div class="crt-sh" style="color:#f59e0b">✏️ Changed (${d.modified.length})</div>`;
       for (const m of d.modified) {
         const lbl = m.trip.vendor || m.trip.orderId || 'Trip';
         let rows = '';
@@ -8981,7 +8999,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const log = getLog();
 
     if (!log.length) {
-      el.innerHTML = emptyState('🕐', 'No checks yet', 'Take snapshots over time. Differences are logged automatically.');
+      el.innerHTML = emptyState('🕐', 'Nothing to compare yet', 'Each snapshot is compared with the one before. What changed shows here: new trips, a new status, other rewards.');
       return;
     }
 
@@ -8989,11 +9007,11 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const showTicks = changesShowTicks;
 
     let h = `<div class="crt-xc">
-      <button class="crt-btn" id="crt-xc-all">▼ Expand All</button>
-      <button class="crt-btn" id="crt-xc-none">▲ Collapse All</button>
-      <button class="crt-btn${showTicks ? '' : ' dim'}" id="crt-xc-ticks" title="Show or hide the checks that found nothing">${showTicks ? '✅ Hiding nothing' : '✅ Show unchanged'}</button>
+      <button class="crt-btn" id="crt-xc-all">▼ Open all</button>
+      <button class="crt-btn" id="crt-xc-none">▲ Close all</button>
+      <button class="crt-btn${showTicks ? '' : ' dim'}" id="crt-xc-ticks" title="Show or hide the checks that found nothing">${showTicks ? '✅ Hide “No changes”' : '✅ Show “No changes”'}</button>
     </div>`;
-    h += `<div class="crt-meta" style="margin-bottom:12px">${withChanges.length} change set(s) · ${log.length} check(s)</div>`;
+    h += `<div class="crt-meta" style="margin-bottom:12px">${log.length} check${log.length === 1 ? '' : 's'} · ${withChanges.length} with changes</div>`;
 
     for (const d of [...log].reverse()) {
       if (d.total > 0) {
@@ -9010,12 +9028,12 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
     h += `
       <div class="crt-warn" style="margin-top:14px"><span class="wico">⚠️</span><div>
-        <b>Data loss warning:</b> This timeline lives in localStorage. It's lost if you clear browser data,
-        use incognito, or reinstall the extension. Use <b>Export → All snapshots</b> regularly to keep a backup.
+        <b>Keep a copy:</b> these changes are saved in this browser only. They are lost if you clear the data of
+        this website. <b>Export → Change history</b> saves them as a file. The COS Collector, if you use it, also keeps copies by itself.
       </div></div>
       <div style="display:flex;gap:6px;margin-top:10px">
-        <button class="crt-btn danger" id="crt-clr-h">🗑 Clear timeline</button>
-        <button class="crt-btn" id="crt-exp-a">📦 Export All Snapshots</button>
+        <button class="crt-btn danger" id="crt-clr-h">🗑 Delete all changes</button>
+        <button class="crt-btn" id="crt-exp-a">📦 Export all snapshots</button>
       </div>`;
 
     el.innerHTML = h;
@@ -9032,7 +9050,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       renderChanges();
     });
     $('#crt-clr-h')?.addEventListener('click', () => {
-      if (confirm('Clear the change timeline? This cannot be undone.')) { putLog([]); renderChanges(); renderBadge(); toast('Timeline cleared', 'success'); }
+      if (confirm('Delete the list of all changes? Your trips stay. This cannot be undone.')) { putLog([]); renderChanges(); renderBadge(); toast('List of changes deleted', 'success'); }
     });
     $('#crt-exp-a')?.addEventListener('click', exportAllSnaps);
   }
@@ -9045,22 +9063,22 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const snaps = getSnaps();
 
     if (!snaps.length) {
-      el.innerHTML = emptyState('📋', 'No data yet');
+      el.innerHTML = emptyState('📋', 'No trips yet', 'Press Snapshot above to read your shopping trips. Then they show here as a table.');
       return;
     }
 
     let sel = `<select class="crt-inp" id="crt-sel" style="margin-bottom:6px">`;
     snaps.forEach((s, i) => {
       const tc = dedupTrips(resolveTrips(s, snaps)).length;
-      const ref = s.tripsRef !== undefined ? ' 📎' : '';
-      const verified = s.lastChecked ? ` · ✓ ${fmtDate(s.lastChecked)}` : '';
+      const ref = s.tripsRef !== undefined ? ', same as before' : '';
+      const verified = s.lastChecked ? ` · checked again ${fmtDate(s.lastChecked)}` : '';
       sel += `<option value="${i}" ${i === snaps.length - 1 ? 'selected' : ''}>Snapshot ${i + 1} — ${fmtDate(s.ts)} (${tc} trips${ref})${verified}</option>`;
     });
     sel += `</select>`;
 
     // Column chips
     const visCols = getCols();
-    let chips = `<div style="margin-bottom:4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;opacity:.5">Columns</div><div class="crt-chips" id="crt-chips">`;
+    let chips = `<div style="margin-bottom:4px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.3px;opacity:.5">Columns to show</div><div class="crt-chips" id="crt-chips">`;
     for (const f of FIELDS) {
       const on = visCols.includes(f.key) ? ' on' : '';
       chips += `<span class="crt-chip${on}" data-col="${f.key}">${f.label}</span>`;
@@ -9071,10 +9089,10 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const dataOpts = getOpts();
     const filterRow = `<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
       <span class="crt-flt-wrap" style="position:relative;flex:1;display:flex">
-        <input class="crt-inp" id="crt-flt" placeholder="🔍 Filter…" style="margin:0;width:100%;padding-right:30px">
+        <input class="crt-inp" id="crt-flt" placeholder="🔍 Search store, status or order…" style="margin:0;width:100%;padding-right:30px">
         <button type="button" class="crt-flt-clear" id="crt-flt-clear" aria-label="Clear filter" tabindex="-1">×</button>
       </span>
-      <span style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;white-space:nowrap">Eligible only
+      <span style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:500;white-space:nowrap" title="Leaves out the trips that earn nothing">Only with rewards
         <label class="crt-sw"><input type="checkbox" id="crt-dt-elig" ${dataOpts.eligibleOnly ? 'checked' : ''}><span class="sl"></span></label></span>
     </div>`;
 
@@ -9223,93 +9241,89 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       <div class="crt-warn"><span class="wico">⚠️</span><div>
         <b>Your data can be lost if:</b>
         <ul style="margin:4px 0 0 16px;padding:0;line-height:1.8">
-          <li>You <b>clear site data</b>, cookies, or localStorage in your browser settings</li>
-          <li>You use a <b>different browser</b> or profile — data does not sync between them</li>
-          <li>You browse in <b>incognito / private</b> mode — data is discarded when the window closes</li>
-          <li>You <b>uninstall or reinstall</b> the userscript manager (Tampermonkey, etc.)</li>
-          <li>Your browser runs <b>automatic storage cleanup</b> (some browsers purge site data periodically)</li>
+          <li>You <b>clear cookies and site data</b> in your browser settings</li>
+          <li>You use a <b>different browser</b> or browser profile. Each one has its own data</li>
+          <li>You browse in <b>incognito / private</b> mode. It forgets everything when the window closes</li>
+          <li>Your browser is set to <b>delete site data by itself</b></li>
         </ul>
-        <div style="margin-top:6px">Clearing <b>cache only</b> will <i>not</i> delete your data. However, "Clear all site data" or "Clear cookies and site data" <i>will</i>.
-        Use <b>Export → All Snapshots</b> regularly to keep a safe backup.</div>
+        <div style="margin-top:6px">Clearing only the <b>cache</b> deletes nothing here. <b>Export → All snapshots</b> saves a copy as a file.
+        The COS Collector, if you use it, also keeps copies by itself.</div>
       </div></div>
 
       <div style="margin-top:4px">
         <div class="crt-sh">📦 Storage</div>
         <div style="font-size:12px;margin-bottom:4px">
-          This whole site: <b>${kb} KB</b> / ${STORAGE_QUOTA_MB} MB (${pct.toFixed(0)}%)
+          This website and all COS apps on it: <b>${kb} KB</b> of ${STORAGE_QUOTA_MB} MB (${pct.toFixed(0)}%)
         </div>
         <div class="crt-storage-bar"><div class="crt-storage-fill" style="width:${pct}%;background:${barColor}"></div></div>
         <div style="font-size:11px;line-height:1.8;margin:6px 0 8px">
           <div>🗄️ <b>Trip ledger</b> — ${ledgerN} trips · ${asKB(mine.ledger)} KB
-            <span style="opacity:.5">· kept forever, never auto-deleted</span></div>
+            <span style="opacity:.5">· every trip ever seen. Never deleted by itself</span></div>
           <div>📋 <b>Changes</b> — ${logN} entries · ${asKB(mine.log)} KB
-            <span style="opacity:.5">· no size limit; trimmed only if this site runs out of space${
-              mine.log > LOG_WARN_AT ? ' — <b>getting large, consider exporting</b>' : ''}</span></div>
+            <span style="opacity:.5">· the oldest go only if the space runs out${
+              mine.log > LOG_WARN_AT ? '. <b>This is getting large, so export it</b>' : ''}</span></div>
           <div>📸 <b>Snapshots</b> — ${snaps.length} · ${asKB(mine.snaps)} KB
-            <span style="opacity:.5">· rolling cache, oldest dropped automatically</span></div>
-          <div>👁 <b>Trip watch</b> — ${watchN} · ${asKB(mine.watch)} KB</div>
-          <div style="opacity:.5">🧩 Other scripts on this site (sorter, wallet, redemption list) — ${asKB(other)} KB</div>
+            <span style="opacity:.5">· the oldest are deleted by themselves</span></div>
+          <div>👁 <b>Purchases you wait for</b> — ${watchN} · ${asKB(mine.watch)} KB</div>
+          <div style="opacity:.5">🧩 The website itself and the other COS apps — ${asKB(other)} KB</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button class="crt-btn danger" id="crt-ds">🗑 Delete Snapshots</button>
-          <button class="crt-btn danger" id="crt-dls">🗑 Delete Last Snap</button>
-          <button class="crt-btn danger" id="crt-da">💥 Delete Everything</button>
+          <button class="crt-btn danger" id="crt-ds">🗑 Delete all snapshots</button>
+          <button class="crt-btn danger" id="crt-dls">🗑 Delete the last snapshot</button>
+          <button class="crt-btn danger" id="crt-da">💥 Delete everything</button>
         </div>
       </div>
 
       <div style="margin-top:24px">
-        <div class="crt-sh">⌨️ Keyboard Shortcut</div>
+        <div class="crt-sh">⌨️ Keyboard shortcut</div>
         <div style="font-size:12px;margin-bottom:10px">
-          Press <b>Ctrl+Shift+S</b> to quick-snapshot without opening the panel.
+          Press <b>Ctrl+Shift+S</b> to take a snapshot without opening this panel.
         </div>
       </div>
 
       <div style="margin-top:14px">
-        <div class="crt-sh">🛡 Account Status Check</div>
+        <div class="crt-sh">🛡 Account check</div>
         <div class="crt-setting">
           <label for="crt-acct-check">Check whether this account is under review</label>
           <label class="crt-sw"><input type="checkbox" id="crt-acct-check" ${isAcctCheckOn() ? 'checked' : ''}><span class="sl"></span></label>
         </div>
         <div class="crt-help-text" style="margin-top:6px">
-          Reads C1S's redeem-page data to show "Under review" / "Not under review" in the header:
-          once per page load, and only when the saved answer is over 6 hours old.
-          On some accounts that request makes C1S send a <b>Magic Link</b> sign-in email,
-          so turn this off if those emails pile up (for example many profiles on an always-on PC).
+          Capital One Shopping can put an account under review. The answer shows at the top of this panel,
+          and it is looked up at most every 6 hours. On some accounts Capital One Shopping then sends a
+          <b>Magic Link</b> sign-in email. Switch this off if you get too many of those.
           The same switch also stops the Offer Sorter's check in this profile.
         </div>
       </div>
 
       <div style="margin-top:14px">
-        <div class="crt-sh">ℹ️ How It Works</div>
+        <div class="crt-sh">ℹ️ How it works</div>
         <div class="crt-help-text">
-          <b>Snapshot</b> — Loads every page of your trip list in the background, one page at a
-          time with short pauses (about a minute for a few hundred trips). No clicking "View More"
-          or expanding rows. Captures: Order ID, Trip ID, Status,
-          Vendor, Purchase Amount, Rewards, Savings, Payout Date, and more.<br><br>
-          <b>Auto-compare</b> — Each new snapshot is automatically compared against the
-          previous one. Differences (status flips, reward changes, removed trips) are logged in the
-          Changes tab.<br><br>
-          <b>Trip ledger</b> — Every trip ever seen is recorded permanently, keyed by order.
-          A trip that Capital One later removes from the portal stays in the ledger, flagged as
-          removed with the date it vanished. Snapshots are only a recent-history cache and get
-          trimmed automatically; the ledger and the change log are what persist.<br><br>
-          <b>Trip Watch</b> — Track purchases you've made that haven't appeared in your
-          rewards yet. Add them in the Overview tab, then mark as tracked once they show up.<br><br>
-          <b>Export</b> — Download CSV/JSON for your records or to dispute changes.
+          <b>Snapshot</b> — Reads every page of your trip list by itself, one page at a time with
+          short pauses. A few hundred trips take about a minute. It saves the store, status, amount,
+          rewards, savings, payout date and order number of each trip.<br><br>
+          <b>Changes</b> — Each new snapshot is compared with the one before. What is different
+          shows in the Changes tab: a new status, other rewards, trips that are gone.<br><br>
+          <b>Trip ledger</b> — The list of every trip ever seen. A trip that Capital One Shopping
+          later takes away stays in this list, with the date it was gone. Old snapshots are deleted by
+          themselves, but the ledger and the changes stay.<br><br>
+          <b>Purchases you wait for</b> — For a purchase that is not in your rewards yet. Add it
+          in the Overview tab. Each snapshot looks for it and tells you when it is probably there.<br><br>
+          <b>Export</b> — Saves your trips as a file, for your own records or to ask Capital One
+          Shopping about a missing reward.
         </div>
       </div>`;
 
     $('#crt-acct-check').addEventListener('change', (e) => {
       setAcctCheck(e.target.checked); // fires ACCT_CHECK_EVENT: this script and the Sorter each re-run their check
-      toast(e.target.checked ? 'Account status check on' : 'Account status check off (Sorter too)', 'success');
+      toast(e.target.checked ? 'Account check on' : 'Account check off, also in the Offer Sorter', 'success');
     });
     $('#crt-ds').addEventListener('click', () => {
-      if (confirm('Delete all snapshots? Cannot be undone.')) { putSnaps([]); refreshUI(); toast('Snapshots deleted', 'success'); }
+      if (confirm('Delete all snapshots? The trip ledger and the changes stay. This cannot be undone.')) { putSnaps([]); refreshUI(); toast('Snapshots deleted', 'success'); }
     });
     $('#crt-dls').addEventListener('click', () => {
       const s = getSnaps();
       if (!s.length) return toast('No snapshots to delete.', 'warning');
-      if (confirm(`Delete snapshot ${s.length} (${fmtDate(s.at(-1).ts)})? Cannot be undone.`)) {
+      if (confirm(`Delete snapshot ${s.length} (${fmtDate(s.at(-1).ts)})? This cannot be undone.`)) {
         s.pop(); putSnaps(s); refreshUI(); toast('Last snapshot deleted', 'success');
       }
     });
@@ -9319,13 +9333,14 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       // what this button destroys.
       const ok = confirm(
         `Delete ALL data? This cannot be undone.\n\n` +
-        `  • Trip ledger — ${ledgerN} trips, including any COS has since removed\n` +
+        `  • Trip ledger — ${ledgerN} trips, also those that Capital One Shopping took away\n` +
         `  • Change history — ${logN} entries\n` +
         `  • Snapshots — ${snaps.length}\n` +
-        `  • Trip watch — ${watchN}\n\n` +
-        `Snapshots rebuild by rescanning. The ledger and change history do NOT — ` +
-        `once deleted, trips COS no longer shows are gone for good.\n\n` +
-        `Export first if you want a copy.`
+        `  • Purchases you wait for — ${watchN}\n\n` +
+        `A new snapshot brings back only the trips that Capital One Shopping still shows. ` +
+        `The others, and the change history, are gone for good.\n\n` +
+        `Export first if you want to keep them. Import can bring back a file from Export → All snapshots ` +
+        `or Export → Latest snapshot (JSON). The purchases you wait for are in no file.`
       );
       if (!ok) return;
       putSnaps([]); putLog([]); putWatch([]);
@@ -9400,8 +9415,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     chip.style.display = '';
     if (!f) {
       chip.className = 'unknown';
-      chip.textContent = 'Review status unknown';
-      chip.title = 'Not checked yet. Read from C1S\'s redeem page data once per page load, and only when the saved answer is over 6 hours old.';
+      chip.textContent = 'Account not checked yet';
+      chip.title = 'Capital One Shopping can put an account under review. This is looked up when you open a page, at most every 6 hours. You can switch it off in the Settings tab.';
       banner.style.display = 'none';
       return;
     }
@@ -9411,11 +9426,11 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     // "Not under review" is all the flag says — not that the account has no
     // other limits or holds.
     chip.textContent = (f.underReview ? 'Under review' : f.bankLinkingRequired ? 'Bank link needed' : 'Not under review') + (old ? ' (old check)' : '');
-    chip.title = 'From C1S\'s redeem page, checked ' + when + '. Under review: ' + (f.underReview ? 'yes' : 'no')
+    chip.title = 'Capital One Shopping says this about your account, checked ' + when + '. Under review: ' + (f.underReview ? 'yes' : 'no')
       + '. Bank link required to redeem: ' + (f.bankLinkingRequired ? 'yes' : 'no') + '.';
     banner.style.display = f.underReview ? '' : 'none';
     banner.textContent = f.underReview
-      ? 'C1S has this account under review (checked ' + when + '). Rewards may be held or checked until the review ends.'
+      ? 'Capital One Shopping has this account under review (checked ' + when + '). It may hold your rewards until the review ends.'
       : '';
   }
   let acctCheckRunning = false;
@@ -9554,12 +9569,12 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   else window.addEventListener('load', () => setTimeout(init, 800));
 })();
 /* <<< cos-rewards-tracker.user.js */
-})({ script: {"name":"C1S — Rewards Tracker","version":"1.15.1"} }, true);
+})({ script: {"name":"C1S — Rewards Tracker","version":"1.15.2"} }, true);
   });
 
   start("rrl", "Redemption List", "__cosRRL", false, () => {
 (function (GM_info, COS_APPS_BUNDLE) {
-/* >>> cos-rewards-redemption-list.user.js 0.13.2 */
+/* >>> cos-rewards-redemption-list.user.js 0.13.3 */
 (function () {
   'use strict';
   if (window.__cosApps && typeof COS_APPS_BUNDLE === 'undefined') return; // COS Apps already runs this app
@@ -9623,8 +9638,9 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m`;
     if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h`;
     if (diff < 30 * 86_400_000) return `${Math.floor(diff / 86_400_000)}d`;
-    return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return fmtSince(ts);
   };
+  const fmtSince = (ts) => (ts ? new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—');
 
   const escapeHtml = (s) =>
     String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -10429,14 +10445,12 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     /* ──────────────── FILTER CHIPS ──────────────── */
     .filter-row {
       display: flex;
+      flex-wrap: wrap;
       gap: 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
       padding-bottom: 1px;
     }
-    .filter-row::-webkit-scrollbar { display: none; }
     .filter-tab {
-      padding: 4px 8px;
+      padding: 4px 6px;
       border-radius: 7px;
       font-size: 11px;
       font-weight: 600;
@@ -10463,13 +10477,14 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     .filter-tab .count {
       font-size: 9.5px;
       font-weight: 700;
-      padding: 1px 5px;
+      padding: 1px 4px;
       border-radius: 9px;
       background: rgba(255, 255, 255, 0.22);
       color: white;
       min-width: 16px;
       text-align: center;
     }
+    .filter-tab:not(.active) .count { background: var(--surface-2); color: var(--text-2); }
 
     /* ──────────────── LIST ──────────────── */
     .list {
@@ -10862,7 +10877,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       const setting = state.settings.theme;
       const iconKey = setting === 'auto' ? 'auto' : (setting === 'dark' ? 'moon' : 'sun');
       btn.innerHTML = ICONS[iconKey];
-      btn.title = `Theme: ${setting} (click to cycle)`;
+      btn.title = `Colors: ${{ auto: 'like your computer', light: 'light', dark: 'dark' }[setting] || setting}. Click to change`;
     }
   }
 
@@ -10889,7 +10904,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
     fab = document.createElement('button');
     fab.className = 'fab';
-    fab.title = 'Rewards Redemption List';
+    fab.title = 'Redemption List: the gift cards you can get with your rewards';
     fab.innerHTML = `${ICONS.gift}<span class="badge"></span>`;
     fab.addEventListener('click', () => togglePanel());
     rootEl.appendChild(fab);
@@ -10901,21 +10916,21 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       <header class="panel-header">
         <div class="panel-title-row">
           <h2 class="panel-title">
-            <span class="accent">Rewards</span> Redemption
+            <span class="accent">Redemption</span> List
             <span class="count" data-region="title-count"></span>
           </h2>
-          <button class="icon-btn" data-action="theme" title="Toggle theme">${ICONS.sun}</button>
-          <button class="icon-btn" data-action="sort" title="Cycle sort">${ICONS.sortSmart}</button>
-          <button class="icon-btn" data-action="export" title="Export backup (favorites + brand history)">${ICONS.download}</button>
-          <button class="icon-btn" data-action="import" title="Import backup">${ICONS.upload}</button>
-          <button class="icon-btn" data-action="refresh" title="Rescan (jumps to the redeem page if needed)">${ICONS.refresh}</button>
+          <button class="icon-btn" data-action="theme" title="Light or dark">${ICONS.sun}</button>
+          <button class="icon-btn" data-action="sort" title="Change the order">${ICONS.sortSmart}</button>
+          <button class="icon-btn" data-action="export" title="Save your favorites and the history of this list as a file">${ICONS.download}</button>
+          <button class="icon-btn" data-action="import" title="Bring back a saved file">${ICONS.upload}</button>
+          <button class="icon-btn" data-action="refresh" title="Read the list again. This opens the gift card page first, if you are somewhere else">${ICONS.refresh}</button>
           <button class="icon-btn" data-action="close" title="Close">${ICONS.close}</button>
         </div>
       </header>
       <div class="panel-toolbar">
         <div class="search">
           ${ICONS.search}
-          <input type="text" placeholder="Search rewards…" data-input="search" />
+          <input type="text" placeholder="Search gift cards…" data-input="search" />
           <button type="button" class="search-clear" data-action="clear-search" aria-label="Clear search" tabindex="-1">×</button>
         </div>
         <div class="filter-row" data-region="filters"></div>
@@ -11020,7 +11035,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     }
     const searchInput = panel?.querySelector('[data-input="search"]');
     if (searchInput && !searchQuery) {
-      searchInput.setAttribute('placeholder', total > 0 ? `Search ${total} rewards…` : 'Search rewards…');
+      searchInput.setAttribute('placeholder', total > 0 ? `Search ${total} gift cards…` : 'Search gift cards…');
     }
   }
 
@@ -11053,11 +11068,11 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     };
     const tabs = [
       ['all',         'All',       null],
-      ['favorites',   'Favorites', null],
-      ['new',         'New',       null],
-      ['available',   'Available', null],
-      ['unavailable', 'Out',       'Temporarily Out'],
-      ['removed',     'Removed',   null],
+      ['favorites',   'Favorites', 'The gift cards you starred'],
+      ['new',         'New',       'Added in the last 24 hours'],
+      ['available',   'Available', 'You can get these now'],
+      ['unavailable', 'Out',       'In the list, but you can’t get them right now'],
+      ['removed',     'Removed',   'No longer in the list of Capital One Shopping'],
     ];
     target.innerHTML = tabs.map(([k, label, tooltip]) => {
       const isActive = state.settings.filter === k;
@@ -11103,9 +11118,9 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   // ────────────────────────────────────────────────────────────────────────
   // Order in this array IS the cycle order; cycleSort advances one step.
   const SORT_MODES = [
-    { key: 'smart',  label: 'Smart',   icon: 'sortSmart'  },
+    { key: 'smart',  label: 'favorites first, then what you can get now', icon: 'sortSmart'  },
     { key: 'name',   label: 'A → Z',   icon: 'sortAZ'     },
-    { key: 'recent', label: 'Newest',  icon: 'sortRecent' },
+    { key: 'recent', label: 'newest first', icon: 'sortRecent' },
   ];
 
   function cycleSort() {
@@ -11123,7 +11138,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (!btn) return;
     const mode = SORT_MODES.find((m) => m.key === state.settings.sort) || SORT_MODES[0];
     btn.innerHTML = ICONS[mode.icon];
-    btn.title = `Sort: ${mode.label} (click to cycle)`;
+    btn.title = `Order: ${mode.label}. Click to change`;
   }
 
   function sortBrands(arr) {
@@ -11166,10 +11181,10 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       const noBrands = Object.keys(state.brands).length === 0;
       container.innerHTML = `<div class="empty">
         <div class="icon">${ICONS.inbox}</div>
-        <strong>${noBrands ? 'Waiting for first scan…' : 'Nothing matches'}</strong>
+        <strong>${noBrands ? 'No gift cards read yet' : 'Nothing found'}</strong>
         ${noBrands
-          ? `Make sure you're on <code>/my-rewards/redeem</code>. If the list still doesn't appear, hit refresh.`
-          : `Try clearing the search or switching filters.`}
+          ? `This list shows which gift cards you can get with your rewards. Press ↻ above: it opens the page with the gift cards and reads it.`
+          : `Clear the search, or choose All.`}
       </div>`;
       return;
     }
@@ -11218,24 +11233,28 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     let timeText, timeTip = '';
     if (isNew) {
       timeText = 'new';
+      timeTip = 'This gift card came into the list in the last 24 hours';
     } else if (isBack) {
       timeText = `back ${fmtTimeCompact(b.becameAvailableAt)}`;
+      timeTip = 'It was out, and you can get it again since ' + fmtSince(b.becameAvailableAt);
     } else if (b.status === 'available') {
       // When THIS script first saw the brand — not when C1S added it, and not a restock.
-      timeText = 'seen ' + fmtTimeCompact(b.firstSeen);
-      timeTip = 'First seen by this list ' + fmtTimeCompact(b.firstSeen) + ' ago. C1S may have added it earlier.';
+      timeText = 'since ' + fmtSince(b.firstSeen);
+      timeTip = 'In this list since ' + fmtSince(b.firstSeen) + '. Capital One Shopping may have had it before that.';
     } else if (b.status === 'temp_unavailable') {
       timeText = `out ${fmtTimeCompact(b.becameUnavailableAt || b.lastUnavailableAt)}`;
+      timeTip = 'You cannot get this gift card right now. Out since ' + fmtSince(b.becameUnavailableAt || b.lastUnavailableAt);
     } else if (b.status === 'removed') {
       timeText = `gone ${fmtTimeCompact(b.lastAvailableAt)}`;
+      timeTip = 'Capital One Shopping no longer lists this gift card. Last there on ' + fmtSince(b.lastAvailableAt);
     }
 
     return `
-      <div class="${escapeHtml(classes)}" data-open="${escapeHtml(b.domain)}">
+      <div class="${escapeHtml(classes)}" data-open="${escapeHtml(b.domain)}"${b.status === 'available' ? ' title="Click to open this gift card"' : ''}>
         <span class="name">${escapeHtml(b.brandName)}</span>
-        ${b.minRedemptionAmount != null ? `<span class="min" title="Minimum redemption">$${escapeHtml(String(b.minRedemptionAmount))} min</span>` : ''}
+        ${b.minRedemptionAmount != null ? `<span class="min" title="You need at least this much in rewards to get one">$${escapeHtml(String(b.minRedemptionAmount))} min</span>` : ''}
         <span class="time"${timeTip ? ` title="${escapeHtml(timeTip)}"` : ''}>${escapeHtml(timeText || '')}</span>
-        <button class="fav-btn ${isFav ? 'is-fav' : ''}" data-fav="${escapeHtml(b.domain)}" aria-label="${isFav ? 'Unfavorite' : 'Favorite'} ${escapeHtml(b.brandName)}">
+        <button class="fav-btn ${isFav ? 'is-fav' : ''}" data-fav="${escapeHtml(b.domain)}" title="${isFav ? 'Remove from your favorites' : 'Add to your favorites. You get a notice when it is back'}" aria-label="${isFav ? 'Remove from your favorites' : 'Add to your favorites'}: ${escapeHtml(b.brandName)}">
           ${ICONS.starOutline}
         </button>
       </div>
@@ -11287,8 +11306,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       showToast({
         title: `${b.brandName} is back`,
         message: b.minRedemptionAmount != null
-          ? `Min $${b.minRedemptionAmount} · click to redeem`
-          : 'Click to redeem',
+          ? `From $${b.minRedemptionAmount}. Click to open it`
+          : 'Click to open it',
         redeemUrl: redeemUrlOf(domain),
       });
     }
@@ -11302,10 +11321,10 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const gone  = all.filter((b) => b.status === 'removed').length;
     const fresh = all.filter((b) => isNewBrand(b)).length;
     stats.innerHTML = `
-      <span class="stat avail" title="Available"><span class="dot"></span><span class="num">${avail}</span></span>
-      ${temp ? `<span class="stat temp" title="Temporarily out"><span class="dot"></span><span class="num">${temp}</span></span>` : ''}
-      ${gone ? `<span class="stat removed" title="Removed from catalog"><span class="dot"></span><span class="num">${gone}</span></span>` : ''}
-      ${fresh ? `<span class="stat new" title="New since baseline"><span class="dot"></span><span class="num">${fresh} new</span></span>` : ''}
+      <span class="stat avail" title="You can get these now"><span class="dot"></span><span class="num">${avail} available</span></span>
+      ${temp ? `<span class="stat temp" title="In the list, but you can’t get them right now"><span class="dot"></span><span class="num">${temp} out</span></span>` : ''}
+      ${gone ? `<span class="stat removed" title="No longer in the list of Capital One Shopping"><span class="dot"></span><span class="num">${gone} removed</span></span>` : ''}
+      ${fresh ? `<span class="stat new" title="Added in the last 24 hours"><span class="dot"></span><span class="num">${fresh} new</span></span>` : ''}
     `;
     paintScanLabel();
   }
@@ -11494,12 +11513,12 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   log('Diagnostics: window.__cosRRL — { state, brands, forceRescan, reset, isPanelOpen, openPanel, closePanel, togglePanel, dumpUnavailable, dumpNew, dumpRemoved, previewState, previewFavoriteBack, previewNew }');
 })();
 /* <<< cos-rewards-redemption-list.user.js */
-})({ script: {"name":"C1S — Rewards Redemption List","version":"0.13.2"} }, true);
+})({ script: {"name":"C1S — Rewards Redemption List","version":"0.13.3"} }, true);
   });
 
   start("wallet", "Gift Card Wallet", "__cosGCW", false, () => {
 (function (GM_info, COS_APPS_BUNDLE) {
-/* >>> cos-gift-card-wallet.user.js 1.8.3 */
+/* >>> cos-gift-card-wallet.user.js 1.8.4 */
 (function () {
   'use strict';
   if (window.__cosApps && typeof COS_APPS_BUNDLE === 'undefined') return; // COS Apps already runs this app
@@ -12525,7 +12544,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (scanning) { lastEl.className = 'last-scan scanning'; lastEl.textContent = 'Scanning…'; return; }
     const ts = state.meta.lastScanAt;
     lastEl.className = 'last-scan';
-    lastEl.textContent = ts ? `Synced ${fmtAgo(ts)}` : 'Not synced yet';
+    lastEl.textContent = ts ? `Read ${fmtAgo(ts)}` : 'Not read yet';
   }
   function setScanning(on) {
     scanning = on;
@@ -12735,6 +12754,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       color: var(--text); font-size: 13px; font-weight: 700; text-align: right; outline: none; font-family: inherit;
       font-variant-numeric: tabular-nums; transition: border-color 140ms, box-shadow 140ms;
     }
+    .rem-input { appearance: textfield; -moz-appearance: textfield; }
+    .rem-input::-webkit-inner-spin-button { display: none; } /* they cover the end of $100.00 */
     .rem-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); background: var(--surface); }
 
     .pill { flex: 0 0 auto; font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 7px; border-radius: 20px; white-space: nowrap; }
@@ -12945,7 +12966,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (btn) {
       const setting = state.settings.theme;
       btn.innerHTML = ICONS[setting === 'auto' ? 'auto' : (setting === 'dark' ? 'moon' : 'sun')];
-      btn.title = `Theme: ${setting} (click to cycle)`;
+      btn.title = `Colors: ${{ auto: 'like your computer', light: 'light', dark: 'dark' }[setting] || setting}. Click to change`;
     }
   }
 
@@ -12967,7 +12988,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
     fab = document.createElement('button');
     fab.className = 'fab';
-    fab.title = 'Gift Card Wallet';
+    fab.title = 'Gift Card Wallet: the gift cards you have, and what is left on each one';
     fab.innerHTML = `${ICONS.wallet}<span class="badge"></span>`;
     fab.addEventListener('click', () => togglePanel());
     rootEl.appendChild(fab);
@@ -12979,19 +13000,19 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       <header class="panel-header">
         <div class="panel-title-row">
           <h2 class="panel-title"><span class="accent">Gift Card</span> Wallet <span class="count" data-region="title-count"></span></h2>
-          <button class="icon-btn" data-action="theme" title="Toggle theme">${ICONS.sun}</button>
-          <button class="icon-btn" data-action="sort" title="Cycle sort">${ICONS.sortRecent}</button>
-          <button class="icon-btn" data-action="refresh" title="Sync purchases">${ICONS.refresh}</button>
+          <button class="icon-btn" data-action="theme" title="Light or dark">${ICONS.sun}</button>
+          <button class="icon-btn" data-action="sort" title="Change the order">${ICONS.sortRecent}</button>
+          <button class="icon-btn" data-action="refresh" title="Read your gift cards from Capital One Shopping again. The amounts you typed in stay">${ICONS.refresh}</button>
           <div class="menu-wrap">
-            <button class="icon-btn" data-action="menu" title="Backup &amp; more">${ICONS.menu}</button>
+            <button class="icon-btn" data-action="menu" title="Save as a file, bring a file back, or change all cards at once">${ICONS.menu}</button>
             <div class="menu" data-region="menu">
-              <button data-menu="export">${ICONS.download} Export backup</button>
-              <button data-menu="import">${ICONS.upload} Import backup</button>
+              <button data-menu="export">${ICONS.download} Save as a file</button>
+              <button data-menu="import">${ICONS.upload} Bring back a file</button>
               <div class="sep"></div>
               <button data-menu="allused">${ICONS.check} Mark all as used</button>
               <button data-menu="allfull">${ICONS.refresh} Reset all to full</button>
               <div class="sep"></div>
-              <button data-menu="archiveused">${ICONS.archive} Archive all used</button>
+              <button data-menu="archiveused" title="Archived cards show only under Archived">${ICONS.archive} Archive all used</button>
               <button data-menu="allarchive">${ICONS.archive} Archive all</button>
               <button data-menu="allunarchive">${ICONS.inbox} Unarchive all</button>
               <div class="sep"></div>
@@ -13048,7 +13069,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     expandedIds.clear();
     saveState(state);
     render();
-    showToast({ title: 'Wallet reset', message: 'Sync to re-import your purchases' });
+    showToast({ title: 'Wallet reset', message: 'Press ↻ to read your gift cards again' });
   }
 
   // Bulk: set every card in the CURRENT view (filter + search) to used ($0) or
@@ -13172,10 +13193,10 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
   // ── Sorting ──
   const SORT_MODES = [
-    { key: 'recent',    label: 'Newest',     icon: 'sortRecent' },
+    { key: 'recent',    label: 'newest first',     icon: 'sortRecent' },
     { key: 'brand',     label: 'A → Z',      icon: 'sortAZ' },
-    { key: 'remaining', label: 'Most left',  icon: 'sortMoney' },
-    { key: 'face',      label: 'Biggest',    icon: 'sortValue' },
+    { key: 'remaining', label: 'most money left first',  icon: 'sortMoney' },
+    { key: 'face',      label: 'highest value first',    icon: 'sortValue' },
   ];
   function cycleSort() {
     const cur = SORT_MODES.findIndex((m) => m.key === state.settings.sort);
@@ -13189,7 +13210,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (!btn) return;
     const mode = SORT_MODES.find((m) => m.key === state.settings.sort) || SORT_MODES[0];
     btn.innerHTML = ICONS[mode.icon];
-    btn.title = `Sort: ${mode.label} (click to cycle)`;
+    btn.title = `Order: ${mode.label}. Click to change`;
   }
   function sortCards(arr) {
     const mode = state.settings.sort || 'recent';
@@ -13242,7 +13263,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (badge) badge.textContent = live > 0 ? String(live) : '';
     // Tooltip = total remaining + a per-brand breakdown ("Amazon — 3 cards, $145 left"),
     // so you can read your balances without opening the panel.
-    if (live === 0) { fab.title = 'Gift Card Wallet'; return; }
+    if (live === 0) { fab.title = 'Gift Card Wallet: the gift cards you have, and what is left on each one'; return; }
     const totalLeft = liveCards.reduce((s, c) => s + (Number(c.user.remaining) || 0), 0);
     const byBrand = {};
     for (const c of liveCards) {
@@ -13271,7 +13292,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       used: live.filter((c) => cardState(c) === 'used').length,
       archived: Object.values(state.cards).filter((c) => c.user.archived).length,
     };
-    const tabs = [['all', 'All'], ['unused', 'Unused'], ['partial', 'Partial'], ['used', 'Used'], ['archived', 'Archived']];
+    const tabs = [['all', 'All'], ['unused', 'Unused'], ['partial', 'Partly used'], ['used', 'Used'], ['archived', 'Archived']];
     target.innerHTML = tabs.map(([k, label]) => {
       const active = state.settings.filter === k;
       const n = counts[k];
@@ -13293,9 +13314,9 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const remaining = live.reduce((s, c) => s + (Number(c.user.remaining) || 0), 0);
     const usedCount = live.filter((c) => cardState(c) === 'used').length;
     target.innerHTML = `
-      <div class="headline"><span class="big">${escapeHtml(fmtMoney(remaining))}</span><span class="lbl" title="The remaining amounts you entered or updated. The card issuer has not confirmed them.">tracked remaining balance</span></div>
+      <div class="headline"><span class="big">${escapeHtml(fmtMoney(remaining))}</span><span class="lbl" title="Capital One Shopping does not know what you spent. So type in the new amount of a card, or log what you spent">left, as far as you logged it</span></div>
       <div class="breakdown">
-        <div class="b-row"><b>${escapeHtml(fmtMoneyShort(face))}</b> face · ${live.length} card${live.length === 1 ? '' : 's'}</div>
+        <div class="b-row"><b>${escapeHtml(fmtMoneyShort(face))}</b> when new · ${live.length} card${live.length === 1 ? '' : 's'}</div>
         <div class="b-row">${usedCount} used · ${escapeHtml(fmtMoneyShort(face - remaining))} spent</div>
       </div>`;
   }
@@ -13324,8 +13345,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (sorted.length === 0) {
       const none = Object.keys(state.cards).length === 0;
       container.innerHTML = `<div class="empty"><div class="icon">${ICONS.inbox}</div>
-        <strong>${none ? 'No gift cards yet' : 'Nothing matches'}</strong>
-        ${none ? `Hit sync (↻). Tip: open <code>${escapeHtml(PAGE_PATH)}</code> if it doesn't load.` : 'Try clearing the search or switching filters.'}</div>`;
+        <strong>${none ? 'No gift cards here yet' : 'Nothing found'}</strong>
+        ${none ? `This list shows the gift cards you got with your rewards, and what is left on each one. Press ↻ above to read them.<br><br>Capital One Shopping does not know what you spent. So type in the new amount of a card, or log what you spent.` : 'Clear the search, or choose All.'}</div>`;
       return;
     }
 
@@ -13338,7 +13359,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const st = cardState(c);
     const expanded = expandedIds.has(c.id);
     const cls = ['card', `state-${st}`, c.user.archived && 'archived', expanded && 'expanded'].filter(Boolean).join(' ');
-    const label = st === 'unused' ? 'Unused' : st === 'partial' ? 'Partial' : 'Used';
+    const label = st === 'unused' ? 'Unused' : st === 'partial' ? 'Partly used' : 'Used';
     const cur = c.currency || 'USD';
     return `
       <div class="${cls}" data-id="${escapeHtml(c.id)}">
@@ -13351,11 +13372,11 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
           <div class="rem-col">
             <span class="cur">$</span>
             <input class="rem-input" type="number" step="0.01" min="0" max="${Number(c.faceValue) || 0}"
-                   value="${(Number(c.user.remaining) || 0).toFixed(2)}" data-rem="${escapeHtml(c.id)}"
+                   value="${(Number(c.user.remaining) || 0).toFixed(2)}" data-rem="${escapeHtml(c.id)}" title="What is left on this card. Type the new amount after you spent some"
                    aria-label="Remaining balance for ${escapeHtml(c.brand)}" />
           </div>
           <span class="pill state-${st}">${label}</span>
-          <span class="chev">${ICONS.chevron}</span>
+          <span class="chev" title="What you spent, and a note">${ICONS.chevron}</span>
         </div>
         ${expanded ? detailHtml(c) : ''}
       </div>`;
@@ -13368,16 +13389,16 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const atFull = st === 'unused'; // never spent → "Reset full" is a no-op
     const spendRows = spends.length
       ? spends.map((s, i) => `<div class="spend-row"><span class="s-amt">−${escapeHtml(fmtMoney(s.amount))}</span><span class="s-for">${escapeHtml(s.desc || '')}</span><span class="s-date">${escapeHtml(fmtDate(new Date(s.ts).toISOString()))}</span><button class="s-del" data-delspend="${escapeHtml(c.id)}" data-idx="${i}" title="Undo this spend" aria-label="Remove spend">${ICONS.trash}</button></div>`).join('')
-      : `<div class="spend-empty">No spends logged yet.</div>`;
+      : `<div class="spend-empty">Nothing yet. Type an amount and press Log. Then less is left on the card.</div>`;
     return `
       <div class="detail">
         <div class="detail-actions">
-          <button class="act-btn" data-act="markused" data-id="${escapeHtml(c.id)}"${usedUp ? ' disabled title="Already used — nothing left to spend"' : ''}>${ICONS.check} Mark used</button>
-          <button class="act-btn" data-act="resetfull" data-id="${escapeHtml(c.id)}"${atFull ? ' disabled title="Already at full balance"' : ''}>${ICONS.refresh} Reset full</button>
-          <button class="act-btn ${c.user.archived ? 'primary' : ''}" data-act="archive" data-id="${escapeHtml(c.id)}">${ICONS.archive} ${c.user.archived ? 'Unarchive' : 'Archive'}</button>
+          <button class="act-btn" data-act="markused" data-id="${escapeHtml(c.id)}"${usedUp ? ' disabled title="Nothing is left on this card"' : ' title="Sets this card to $0"'}>${ICONS.check} All spent</button>
+          <button class="act-btn" data-act="resetfull" data-id="${escapeHtml(c.id)}"${atFull ? ' disabled title="Nothing is spent yet"' : ' title="Sets this card back to its full value"'}>${ICONS.refresh} Still full</button>
+          <button class="act-btn ${c.user.archived ? 'primary' : ''}" data-act="archive" data-id="${escapeHtml(c.id)}" title="${c.user.archived ? 'Shows this card in the list again' : 'Hides this card from the list. It stays under Archived'}">${ICONS.archive} ${c.user.archived ? 'Unarchive' : 'Archive'}</button>
         </div>
         <div class="detail-sec">
-          <div class="sec-lbl">Spend log</div>
+          <div class="sec-lbl">What you spent</div>
           ${spendRows}
           <div class="spend-add">
             <input type="number" step="0.01" min="0" placeholder="${usedUp ? 'No balance left' : 'Amount'}" class="s-amt-in" data-spendamt="${escapeHtml(c.id)}"${usedUp ? ' disabled' : ''} />
@@ -13467,9 +13488,9 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     const partial = live.filter((c) => cardState(c) === 'partial').length;
     const used = live.filter((c) => cardState(c) === 'used').length;
     stats.innerHTML = `
-      ${unused ? `<span class="stat unused" title="Unused"><span class="dot"></span><span class="num">${unused}</span></span>` : ''}
-      ${partial ? `<span class="stat partial" title="Partially spent"><span class="dot"></span><span class="num">${partial}</span></span>` : ''}
-      ${used ? `<span class="stat used" title="Used up"><span class="dot"></span><span class="num">${used}</span></span>` : ''}`;
+      ${unused ? `<span class="stat unused" title="Nothing spent yet"><span class="dot"></span><span class="num">${unused} unused</span></span>` : ''}
+      ${partial ? `<span class="stat partial" title="Some money is left"><span class="dot"></span><span class="num">${partial} partly used</span></span>` : ''}
+      ${used ? `<span class="stat used" title="Nothing left"><span class="dot"></span><span class="num">${used} used</span></span>` : ''}`;
     paintScanLabel();
   }
 
@@ -13544,7 +13565,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   log('Diagnostics: window.__cosGCW — { state, cards, forceRescan, reset, isPanelOpen, openPanel, closePanel, togglePanel }');
 })();
 /* <<< cos-gift-card-wallet.user.js */
-})({ script: {"name":"C1S — Gift Card Wallet","version":"1.8.3"} }, true);
+})({ script: {"name":"C1S — Gift Card Wallet","version":"1.8.4"} }, true);
   });
 
   // The others start when the page has loaded, so a separate copy had its turn.
