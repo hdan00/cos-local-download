@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         COS Apps
 // @namespace    https://github.com/hdan00/cos-local-download
-// @version      1.0.3
-// @description  The four COS apps in one script: Offer Sorter 1.20.1, Rewards Tracker 1.15.1, Redemption List 0.13.1, Gift Card Wallet 1.8.2.
+// @version      1.0.4
+// @description  The four COS apps in one script: Offer Sorter 1.20.2, Rewards Tracker 1.15.1, Redemption List 0.13.1, Gift Card Wallet 1.8.2.
 // @author       hdan00
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=capitaloneshopping.com
 // @match        https://capitaloneshopping.com/*
@@ -18,7 +18,7 @@
 // Built by tools/build-apps.mjs of COS Local from the four apps. A change here is lost with the next build.
 (function () {
   'use strict';
-  const VERSION = '1.0.3';
+  const VERSION = '1.0.4';
 
   // The setup page of COS Local, known by its tag: only say that this script runs.
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
@@ -43,7 +43,7 @@
 
   start("sorter", "Offer Sorter", "__cossorter", true, () => {
 (function (GM_info, COS_APPS_BUNDLE) {
-/* >>> cos-sorter.user.js 1.20.1 */
+/* >>> cos-sorter.user.js 1.20.2 */
 (function() {
   'use strict';
   if (window.__cosApps && typeof COS_APPS_BUNDLE === 'undefined') return; // COS Apps already runs this app
@@ -3164,7 +3164,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   let visitTracked = false;
   // Running version. Tampermonkey exposes GM_info even with @grant none; the
   // literal is the fallback for managers that don't. KEEP IN SYNC with @version.
-  const SORTER_VERSION = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || '1.20.1';
+  const SORTER_VERSION = (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) || '1.20.2';
   // [key, label, what it hides]. key doubles as the panel class suffix (cos-hide-<key>).
   const UI_PREF_FIELDS = [
     ['rank',        'Rank numbers',            'The numbered badge at the left of each row.'],
@@ -3640,11 +3640,12 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       if (!document.getElementById('cos-sorter-toggle')) {
         console.log('[COS Sorter] Toggle missing, re-injecting...');
         reinject();
-      }
+      } else keepVisitFrame();
     }, 3000);
   }
 
   function reinject() {
+    keepVisitFrame();
     if (!document.getElementById('cos-sorter-toggle')) createToggleButton();
     if (!document.getElementById('cos-sorter-panel')) {
       createPanel();
@@ -5994,6 +5995,24 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     openNextVisit(); // first open runs inside the click gesture, so it isn't popup-blocked
   }
 
+  // A page can move the tab that opened it to another address. So the stores are opened by a hidden,
+  // empty frame: a store gets hold of that frame only. Cutting the link (opener = null) is no option,
+  // because the browser then refuses tab.close(). The frame is made when the Sorter starts: pop-up
+  // blocking lets the first visit through only if the frame was there before the click.
+  let visitFrameEl = null;
+  function visitFrame() {
+    if (!visitFrameEl || !visitFrameEl.isConnected) {
+      visitFrameEl = document.createElement('iframe');
+      visitFrameEl.style.display = 'none';
+      document.body.appendChild(visitFrameEl);
+    }
+    return visitFrameEl.contentWindow;
+  }
+  // Ready before a click. If it fails, the Sorter's own buttons still have to come up.
+  function keepVisitFrame() {
+    try { visitFrame(); } catch (e) { /* the next visit tries again */ }
+  }
+
   // Open the next site, dwell, then close it BEFORE moving on. Serialized — only
   // ever one visit tab open at a time, so tabs can never pile up.
   function openNextVisit() {
@@ -6001,7 +6020,8 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     if (visitIdx >= visitQueue.length) { finishVisit('done'); return; }
     const d = visitQueue[visitIdx++];
     if (activeVisitCallback) activeVisitCallback('visiting', visitIdx, visitQueue.length, d);
-    const tab = window.open(getVisitUrl(d), '_blank');
+    let tab = null;
+    try { tab = visitFrame().open(getVisitUrl(d), '_blank'); } catch (e) { if (visitFrameEl) { visitFrameEl.remove(); visitFrameEl = null; } }
     if (!tab) {
       // Pop-ups blocked for capitaloneshopping.com — programmatic opens can't
       // proceed, so stop cleanly with a clear message instead of spinning.
@@ -6097,7 +6117,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   // for the next time it becomes visible, so an unattended reload can't eat it.
   const SEEN_VERSION_KEY = 'cos-sorter-seen-version';
   // Optional one-liner about what's new in THIS version; set to '' when there's nothing to say.
-  const SORTER_UPDATE_NOTE = 'Load All now also works while this tab is in the background.';
+  const SORTER_UPDATE_NOTE = 'Auto-Visit is safer: a store page can no longer send this tab to another address.';
   function announceUpdate() {
     const seen = storeGetString(SEEN_VERSION_KEY, '');
     if (seen === SORTER_VERSION) return;
@@ -6133,6 +6153,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     loadVisitTracked();
     createToggleButton();
     createPanel();
+    keepVisitFrame();
     applyTheme();
     applyUiPrefs();
     applyColumnMode();
@@ -6212,7 +6233,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   }
 })();
 /* <<< cos-sorter.user.js */
-})({ script: {"name":"C1S — Offer Sorter","version":"1.20.1"} }, true);
+})({ script: {"name":"C1S — Offer Sorter","version":"1.20.2"} }, true);
   });
 
   start("tracker", "Rewards Tracker", "__crtTracker", false, () => {
