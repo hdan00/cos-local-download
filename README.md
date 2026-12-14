@@ -56,7 +56,10 @@ time, with a picture of each click:
 5. Run the first scan. It takes about 5 to 10 minutes, and you see your own numbers
    come in.
 
-Then do the same for your next profile. The optional page **Email offers** adds the
+Then do the same for your next profile. Press **Hide** next to a profile that you don't
+use for C1S. It leaves the list, and you can show it again at any time.
+
+The optional page **Email offers** adds the
 offers that C1S sends to your Gmail.
 
 ## Two ways to have the apps
@@ -90,6 +93,17 @@ you can undo it.
 
 The copies are on your computer. If you also want them in a second place, switch on
 **Also keep copies in OneDrive** there.
+
+## New in 0.3.1
+
+- You can hide browser profiles that you don't use for C1S. The button under the list
+  shows them again.
+- The collector's panel on the shopping page no longer asks for a "Store URL" and a
+  "Token". There was never anything to fill in. Now one line says that it sends to COS
+  Local on this computer.
+- The title of that panel says which collector it is: (local) belongs to COS Local.
+- After you change from the four separate apps to COS Apps, step 3 shows how to switch the
+  old ones off in Tampermonkey.
 
 ## New in 0.3.0
 
