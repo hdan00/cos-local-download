@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         COS Apps
 // @namespace    https://github.com/hdan00/cos-local-download
-// @version      1.0.4
-// @description  The four COS apps in one script: Offer Sorter 1.20.2, Rewards Tracker 1.15.1, Redemption List 0.13.1, Gift Card Wallet 1.8.2.
+// @version      1.0.5
+// @description  The four COS apps in one script: Offer Sorter 1.20.2, Rewards Tracker 1.15.1, Redemption List 0.13.2, Gift Card Wallet 1.8.3.
 // @author       hdan00
 // @icon         https://www.google.com/s2/favicons?sz=64&domain=capitaloneshopping.com
 // @match        https://capitaloneshopping.com/*
@@ -18,7 +18,7 @@
 // Built by tools/build-apps.mjs of COS Local from the four apps. A change here is lost with the next build.
 (function () {
   'use strict';
-  const VERSION = '1.0.4';
+  const VERSION = '1.0.5';
 
   // The setup page of COS Local, known by its tag: only say that this script runs.
   if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
@@ -9559,7 +9559,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
 
   start("rrl", "Redemption List", "__cosRRL", false, () => {
 (function (GM_info, COS_APPS_BUNDLE) {
-/* >>> cos-rewards-redemption-list.user.js 0.13.1 */
+/* >>> cos-rewards-redemption-list.user.js 0.13.2 */
 (function () {
   'use strict';
   if (window.__cosApps && typeof COS_APPS_BUNDLE === 'undefined') return; // COS Apps already runs this app
@@ -10302,14 +10302,13 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
       height: 100vh;
       background: linear-gradient(180deg, var(--bg-grad-1), var(--bg-grad-2));
       border-left: 1px solid var(--border);
-      box-shadow: var(--shadow-lg);
       z-index: 2147483647;
       transform: translateX(100%);
-      transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 320ms;
       display: flex;
       flex-direction: column;
     }
-    .panel.open { transform: translateX(0); }
+    .panel.open { transform: translateX(0); box-shadow: var(--shadow-lg); } /* only while open: closed, it lies right beside the page */
 
     /* ──────────────── HEADER ────────────────
        Tracker-style gradient strip. Title + icon buttons live on top
@@ -11495,12 +11494,12 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   log('Diagnostics: window.__cosRRL — { state, brands, forceRescan, reset, isPanelOpen, openPanel, closePanel, togglePanel, dumpUnavailable, dumpNew, dumpRemoved, previewState, previewFavoriteBack, previewNew }');
 })();
 /* <<< cos-rewards-redemption-list.user.js */
-})({ script: {"name":"C1S — Rewards Redemption List","version":"0.13.1"} }, true);
+})({ script: {"name":"C1S — Rewards Redemption List","version":"0.13.2"} }, true);
   });
 
   start("wallet", "Gift Card Wallet", "__cosGCW", false, () => {
 (function (GM_info, COS_APPS_BUNDLE) {
-/* >>> cos-gift-card-wallet.user.js 1.8.2 */
+/* >>> cos-gift-card-wallet.user.js 1.8.3 */
 (function () {
   'use strict';
   if (window.__cosApps && typeof COS_APPS_BUNDLE === 'undefined') return; // COS Apps already runs this app
@@ -12620,11 +12619,11 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
     .panel {
       position: fixed; top: 0; right: 0; width: min(480px, 100vw); height: 100vh;
       background: linear-gradient(180deg, var(--bg-grad-1), var(--bg-grad-2));
-      border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); z-index: 2147483647;
-      transform: translateX(100%); transition: transform 320ms cubic-bezier(0.16,1,0.3,1);
+      border-left: 1px solid var(--border); z-index: 2147483647;
+      transform: translateX(100%); transition: transform 320ms cubic-bezier(0.16,1,0.3,1), box-shadow 320ms;
       display: flex; flex-direction: column;
     }
-    .panel.open { transform: translateX(0); }
+    .panel.open { transform: translateX(0); box-shadow: var(--shadow-lg); } /* only while open: closed, it lies right beside the page */
 
     .panel-header { padding: 14px 16px 12px; background: var(--grad-accent); position: relative; flex-shrink: 0; color: var(--header-text); }
     .panel-title-row { display: flex; align-items: center; gap: 6px; }
@@ -13545,7 +13544,7 @@ a.cos-trend-chip:hover { background: rgba(251, 191, 36, 0.32); }
   log('Diagnostics: window.__cosGCW — { state, cards, forceRescan, reset, isPanelOpen, openPanel, closePanel, togglePanel }');
 })();
 /* <<< cos-gift-card-wallet.user.js */
-})({ script: {"name":"C1S — Gift Card Wallet","version":"1.8.2"} }, true);
+})({ script: {"name":"C1S — Gift Card Wallet","version":"1.8.3"} }, true);
   });
 
   // The others start when the page has loaded, so a separate copy had its turn.
