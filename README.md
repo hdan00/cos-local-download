@@ -19,6 +19,9 @@ its own sign-ins.
 You need Windows 10 or 11, or a Mac with macOS 13.5 or newer, and Chrome, Edge
 or Brave.
 
+COS Local is free. If it helps you, you can leave a tip with
+[PayPal](https://paypal.me/hdan00).
+
 ## Install on Windows
 
 1. Download **COS-Local-(version)-win-x64.zip** from the
@@ -186,6 +189,12 @@ call the shop C1S.
 5. What the apps saved stays in the browser until you clear its data for C1S.
    That also signs you out there. If you had switched on the copies in OneDrive,
    the files stay in the folder `COS Local backups` of your OneDrive until you delete them.
+
+## New in 0.3.4
+
+- COS Local is free. If it helps you, you can now leave a tip with PayPal: press the heart
+  at the top of the dashboard, or **Leave a tip** at the bottom of the setup page. Both
+  open PayPal in your browser.
 
 ## New in 0.3.3
 
