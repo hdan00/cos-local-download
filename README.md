@@ -190,6 +190,12 @@ call the shop C1S.
    That also signs you out there. If you had switched on the copies in OneDrive,
    the files stay in the folder `COS Local backups` of your OneDrive until you delete them.
 
+## New in 0.3.5
+
+- An account that you have not given a name now shows a short name on the dashboard: the
+  first word of its browser profile's name, for example "Main". Before, it showed the whole
+  email address. A name that you typed in the collector's panel stays as it is.
+
 ## New in 0.3.4
 
 - COS Local is free. If it helps you, you can now leave a tip with PayPal: press the heart
