@@ -187,6 +187,17 @@ call the shop C1S.
    That also signs you out there. If you had switched on the copies in OneDrive,
    the files stay in the folder `COS Local backups` of your OneDrive until you delete them.
 
+## New in 0.3.3
+
+- Your profiles now take turns to scan, so C1S does not get several scans at once. When two
+  profiles are due at the same time, one waits until the other is done. The setup page
+  says which profile is scanning now.
+- You can change this under **Backups and settings** on the setup page, or under
+  **Customize** on the dashboard. Off means that each profile scans on its own clock, as
+  before.
+- The **Coming up** box on the dashboard shows only the day and the stores. It no longer
+  shows a rate, because a deal that starts later can be lower than the one you have now.
+
 ## New in 0.3.2
 
 - Every screen now says what it is for: the dashboard, the setup page, the panel of the
