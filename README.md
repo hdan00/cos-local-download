@@ -144,8 +144,8 @@ due starts once the computer is awake and the shopping tab is open.
 can switch that off under **Backups and settings**. The shopping tabs are yours to open.
 
 **How do I know that an offer got better?** In the dashboard, an orange rate is the highest
-one seen so far. Click a store to see how its rate changed over time. In the Offer Sorter
-you can set an alert for a store.
+one seen so far. Click a store to see how its rate changed over time. There you can also
+press **Set an alert**: the dashboard then tells you when the rate reaches yours.
 
 **Can other people see my dashboard?** Only people who use this computer. Nobody can open it
 over the internet or from another device.
@@ -189,6 +189,26 @@ call the shop C1S.
 5. What the apps saved stays in the browser until you clear its data for C1S.
    That also signs you out there. If you had switched on the copies in OneDrive,
    the files stay in the folder `COS Local backups` of your OneDrive until you delete them.
+
+## New in 0.4.0
+
+- **Alerts.** Click a store on the dashboard and press **Set an alert**. Type the % or $ rate
+  you want. When an offer reaches it, a line at the top of the dashboard says so. While the
+  dashboard is open, your browser also shows a pop-up.
+- **Favorites.** A star next to a store keeps its offers at the top of the lists. Gift cards
+  have their own stars in **Redeemable gift cards**. Customize can bring in the favorites and
+  alerts that you already set in the Offer Sorter, and the gift card favorites of the
+  Redemption List.
+- Customize can now put the **$ offers beside the % offers**, side by side.
+- **Coming up** now shows every Deal of the Day that starts later. Before, it left some out.
+- A store is marked **Deal of the Day** when one of your accounts has that deal, also when
+  another account or an email has a better rate.
+- **By Profile** now shows only the numbers of each account. To see the offers of one
+  account, click its name on the left.
+- A purchase that is still Pending more than 90 days after its payout day is now marked
+  **Stuck**. It no longer counts in your totals, because it will most likely never pay.
+- A scan now waits while the internet is down, and goes on when it is back. Before, the tab
+  stopped on an error page.
 
 ## New in 0.3.5
 
